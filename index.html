@@ -6141,7 +6141,30 @@
       const HALF_TRACK_SEP = 0.60;
       const LEVEL_HEIGHT = 0.36;
       const TRACK_MAX_LEVEL = 4;
-      const TRACK_CROSSING_MIN_DY = 1.24; // 4F deck/girder underside safely clears 0F pantograph (1.04m) & wire (1.09m)
+      const TRACK_CROSSING_MIN_DY = 1.24; // 4F deck/girder underside safely clears 0F pantograph (1.023m) & wire (1.14m)
+      // Single source of truth: dynamic loading gauge (建築限界) derived from measured car envelope
+      const GAUGE_CAR_HALF_W = 0.327;       // max across all car models (seaside)
+      const GAUGE_CAR_HALF_LEN = 2.02;      // matches CAR_HALF_LEN
+      const GAUGE_BOGIE_OFFSET = 1.38;      // matches BOGIE_OFFSET
+      const GAUGE_CAR_TOP_Y = 1.023;        // max pantograph top above railhead
+      const CONTACT_WIRE_Y = 1.14;          // clears pantograph on vertical slope crests/sags across all presets
+      const LOADING_GAUGE_MARGIN = 0.055;   // visual & curve-discretization clearance buffer
+      function getLaneClearanceHalfW(kappa) {
+        const ak = Math.abs(kappa || 0);
+        if (ak < 1e-4) return GAUGE_CAR_HALF_W + LOADING_GAUGE_MARGIN;
+        const Rmid = 1.0 / ak;
+        const R = Math.max(1.5, Rmid - HALF_TRACK_SEP); // conservative inner-lane curve radius
+        const dMid = R - Math.sqrt(Math.max(0, R * R - GAUGE_BOGIE_OFFSET * GAUGE_BOGIE_OFFSET));
+        const dEnd = Math.sqrt(R * R + GAUGE_CAR_HALF_LEN * GAUGE_CAR_HALF_LEN - GAUGE_BOGIE_OFFSET * GAUGE_BOGIE_OFFSET) - R;
+        return GAUGE_CAR_HALF_W + Math.max(dMid, dEnd) + LOADING_GAUGE_MARGIN;
+      }
+      function getTrackClearanceHalfW(kappa) {
+        return HALF_TRACK_SEP + getLaneClearanceHalfW(kappa);
+      }
+      function getSignalLateralOffset(lane, kappa) {
+        const m = Math.max(0.72, getLaneClearanceHalfW(kappa) + 0.08);
+        return lane === 0 ? m : -m;
+      }
       const TRACK_BOUND_MIN_X = -18.0;
       const TRACK_BOUND_MAX_X = 18.0;
       const TRACK_BOUND_MIN_Z = -18.0;
@@ -6258,7 +6281,8 @@
       function checkTrackPointTerrainObstacle(p, def, dLevel, opts = {}) {
         const ts = currentTerrainStyle || 'classic';
         const checkUserTunnels = opts.checkUserTunnels !== false;
-        const offs = [0, -0.74, 0.74];
+        const hwCheck = getTrackClearanceHalfW(p.kappa);
+        const offs = [0, -hwCheck, hwCheck];
 
         if (ts === 'alpine_tunnel' || ts === 'snow_alpine') {
           for (let k = 0; k < offs.length; k++) {
@@ -6295,7 +6319,7 @@
         }
 
         if (checkUserTunnels && typeof placedModules !== 'undefined' && placedModules.length > 0) {
-          const tOffs = [0, -0.72, 0.72];
+          const tOffs = offs;
           for (let mIdx = 0; mIdx < placedModules.length; mIdx++) {
             const m = placedModules[mIdx];
             if (m.type !== 'mountain_tunnel') continue;
@@ -8086,16 +8110,16 @@
         const rx = pMid.outX, rz = pMid.outZ;
         const fx = pMid.tx, fz = pMid.tz;
         const poleH = 1.46;
-        const halfSpan = 1.24;
+        const halfSpan = Math.max(1.28, getTrackClearanceHalfW(pMid.kappa) + 0.06);
 
         mb.addCylinder(pMid.x + rx * halfSpan, yRail - 0.02, pMid.z + rz * halfSpan, 0.042, 0.030, poleH, 7, [0.64, 0.65, 0.64], MAT_MATTE, UV_CONCRETE);
         mb.addCylinder(pMid.x - rx * halfSpan, yRail - 0.02, pMid.z - rz * halfSpan, 0.042, 0.030, poleH, 7, [0.64, 0.65, 0.64], MAT_MATTE, UV_CONCRETE);
         // Upper + lower steel truss chord crossbeam
         mb.addOrientedBox(pMid.x, yRail + 1.40, pMid.z, rx, 0, rz, 0, 1, 0, fx, 0, fz, halfSpan + 0.05, 0.016, 0.022, [0.46, 0.49, 0.52], MAT_STEEL);
         mb.addOrientedBox(pMid.x, yRail + 1.32, pMid.z, rx, 0, rz, 0, 1, 0, fx, 0, fz, halfSpan + 0.05, 0.014, 0.018, [0.46, 0.49, 0.52], MAT_STEEL);
-        // Insulator droppers
+        // Insulator droppers aligned to CONTACT_WIRE_Y
         for (const off of [-HALF_TRACK_SEP, HALF_TRACK_SEP]) {
-          mb.addCylinder(pMid.x + rx * off, yRail + 1.09, pMid.z + rz * off, 0.015, 0.020, 0.24, 6, [0.35, 0.38, 0.42], MAT_STEEL, UV_WHITE);
+          mb.addCylinder(pMid.x + rx * off, yRail + CONTACT_WIRE_Y, pMid.z + rz * off, 0.015, 0.020, 1.33 - CONTACT_WIRE_Y, 6, [0.35, 0.38, 0.42], MAT_STEEL, UV_WHITE);
         }
       }
 
@@ -8192,9 +8216,9 @@
               mb.pushQuadUV(gx1, p1.y - 0.20, gz1, gx0, p0.y - 0.20, gz0, gx0, p0.y + 0.105, gz0, gx1, p1.y + 0.105, gz1, gCol, MAT_PAINT, UV_WHITE);
             }
           } else if (onViaduct) {
-            // Unified double-track concrete viaduct deck: seamless join at midline (0.605) & parapet ONLY on outer/inner exterior edges!
-            const hwIn  = isOuter ? 0.605 : 0.64;
-            const hwOut = isOuter ? 0.64  : 0.605;
+            // Unified double-track concrete viaduct deck: seamless join at midline (0.605) & parapet at 0.72m (clears R4 curve throw!)
+            const hwIn  = isOuter ? 0.605 : 0.72;
+            const hwOut = isOuter ? 0.72  : 0.605;
             mb.pushQuadUV(
               p0.x - p0.outX * hwIn,  p0.y, p0.z - p0.outZ * hwIn,
               p0.x + p0.outX * hwOut, p0.y, p0.z + p0.outZ * hwOut,
@@ -8304,8 +8328,8 @@
             );
           }
 
-          // Fine overhead contact wire (double-sided top + bottom)
-          const cwTop = 1.09, cwW = 0.007;
+          // Fine overhead contact wire (double-sided top + bottom, synced to CONTACT_WIRE_Y)
+          const cwTop = CONTACT_WIRE_Y, cwW = 0.007;
           mb.pushQuadUV(
             p0.x - p0.outX * cwW, p0.y + cwTop, p0.z - p0.outZ * cwW,
             p0.x + p0.outX * cwW, p0.y + cwTop, p0.z + p0.outZ * cwW,
@@ -8387,15 +8411,46 @@
           );
         };
 
-        // Platforms: outer (lat 0.98..2.08 -> z 6.98..8.08), inner (lat -2.00..-0.98 -> z 4.00..5.02)
+        // Emit a watertight trapezoidal prism in station-local (fwd, y, lat) coords (right-handed CCW outward normals)
+        const wTaper = (f0, f1, yBot, yTop, a0, b0, a1, b1, col, mat, uv) => {
+          const P = (f, y, l) => [p0.x + fx * f + outX * l, y0 + y, p0.z + fz * f + outZ * l];
+          const Q = (u, v, w, t) => mb.pushQuadUV(u[0], u[1], u[2], v[0], v[1], v[2], w[0], w[1], w[2], t[0], t[1], t[2], col, mat, uv);
+          const p000 = P(f0, yBot, a0), p001 = P(f0, yBot, b0), p101 = P(f1, yBot, b1), p100 = P(f1, yBot, a1);
+          const p010 = P(f0, yTop, a0), p011 = P(f0, yTop, b0), p111 = P(f1, yTop, b1), p110 = P(f1, yTop, a1);
+          Q(p010, p011, p111, p110); // top (+Y)
+          Q(p001, p000, p100, p101); // bottom (-Y)
+          Q(p100, p000, p010, p110); // inner/north side (-lat)
+          Q(p001, p101, p111, p011); // outer/south side (+lat)
+          Q(p000, p001, p011, p010); // west end (-fwd)
+          Q(p101, p100, p110, p111); // east end (+fwd)
+        };
+
+        // Platforms: tapered west apron clears R4/R6 curve end-throw cleanly, full width from taperFwd..12.0
         const platRanges = [
-          { lat0:  0.98, lat1:  2.08, tac0:  1.04, tac1:  1.10, can0:  1.16, can1:  1.98, fasciaSide: -1, signLat:  1.55 },
-          { lat0: -2.00, lat1: -0.98, tac0: -1.10, tac1: -1.04, can0: -1.96, can1: -1.16, fasciaSide:  1, signLat: -1.55 }
+          { lat0:  0.98, lat1:  2.08, tacOff0: 0.06, tacOff1: 0.12, edgeSign:  1, taperFwd: 2.40, westInset: 0.24, can0:  1.16, can1:  1.98, fasciaSide: -1, signLat:  1.55 },
+          { lat0: -2.00, lat1: -0.98, tacOff0: 0.06, tacOff1: 0.12, edgeSign: -1, taperFwd: 1.40, westInset: 0.18, can0: -1.96, can1: -1.16, fasciaSide:  1, signLat: -1.55 }
         ];
         for (const pl of platRanges) {
-          wBox(0.0, 12.0, -0.04, 0.212, pl.lat0, pl.lat1, [0.85, 0.84, 0.81], MAT_MATTE, UV_CONCRETE);
-          wBox(0.0, 12.0, 0.212, 0.242, pl.lat0, pl.lat1, [0.82, 0.83, 0.85], MAT_MATTE, UV_ASPHALT);
-          wBox(0.15, 11.85, 0.244, 0.256, pl.tac0, pl.tac1, [0.95, 0.80, 0.16], MAT_PAINT, UV_WHITE);
+          const tf = pl.taperFwd;
+          const wi = pl.westInset;
+          const e0 = pl.edgeSign > 0 ? pl.lat0 + wi : pl.lat1 - wi;
+          const e1 = pl.edgeSign > 0 ? pl.lat0 : pl.lat1;
+          const outFix = pl.edgeSign > 0 ? pl.lat1 : pl.lat0;
+          const a0 = Math.min(e0, outFix), b0 = Math.max(e0, outFix);
+          const a1 = Math.min(e1, outFix), b1 = Math.max(e1, outFix);
+          // Concrete base + asphalt deck (west tapered apron + straight main section, disjoint at fwd=tf)
+          wTaper(0.0, tf, -0.04, 0.212, a0, b0, a1, b1, [0.85, 0.84, 0.81], MAT_MATTE, UV_CONCRETE);
+          wBox(tf, 12.0, -0.04, 0.212, pl.lat0, pl.lat1, [0.85, 0.84, 0.81], MAT_MATTE, UV_CONCRETE);
+          wTaper(0.0, tf, 0.212, 0.242, a0, b0, a1, b1, [0.82, 0.83, 0.85], MAT_MATTE, UV_ASPHALT);
+          wBox(tf, 12.0, 0.212, 0.242, pl.lat0, pl.lat1, [0.82, 0.83, 0.85], MAT_MATTE, UV_ASPHALT);
+          // Yellow tactile paving following the beveled west apron cleanly
+          const tEdge0 = e0 + pl.edgeSign * ((0.15 / tf) * (-wi));
+          const tA0 = pl.edgeSign > 0 ? Math.min(tEdge0 + pl.tacOff0, tEdge0 + pl.tacOff1) : Math.min(tEdge0 - pl.tacOff1, tEdge0 - pl.tacOff0);
+          const tB0 = pl.edgeSign > 0 ? Math.max(tEdge0 + pl.tacOff0, tEdge0 + pl.tacOff1) : Math.max(tEdge0 - pl.tacOff1, tEdge0 - pl.tacOff0);
+          const tA1 = pl.edgeSign > 0 ? pl.lat0 + pl.tacOff0 : pl.lat1 - pl.tacOff1;
+          const tB1 = pl.edgeSign > 0 ? pl.lat0 + pl.tacOff1 : pl.lat1 - pl.tacOff0;
+          wTaper(0.15, tf, 0.244, 0.256, tA0, tB0, tA1, tB1, [0.95, 0.80, 0.16], MAT_PAINT, UV_WHITE);
+          wBox(tf, 11.85, 0.244, 0.256, tA1, tB1, [0.95, 0.80, 0.16], MAT_PAINT, UV_WHITE);
 
           for (let pf = 2.0; pf <= 10.4; pf += 2.1) {
             if (pf > 5.4 && pf < 7.0) continue;
@@ -8418,9 +8473,9 @@
           for (const bf of [2.8, 8.4]) {
             wBox(bf - 0.30, bf + 0.30, 0.24, 0.34, pl.signLat - 0.11, pl.signLat + 0.11, [0.24, 0.44, 0.34], MAT_PAINT, UV_WHITE);
           }
-          // Authentic 3-car stop position markers (停止位置目標) aligned to platform ends
+          // Authentic 3-car stop position markers (停止位置目標) aligned cleanly inside beveled/straight platform edge
           const stopFwd = pl.fasciaSide < 0 ? 0.25 : 11.75;
-          const stopLat = pl.fasciaSide < 0 ? pl.lat0 + 0.16 : pl.lat1 - 0.16;
+          const stopLat = pl.fasciaSide < 0 ? (pl.lat0 + wi * (1 - 0.25 / tf) + 0.16) : (pl.lat1 - 0.16);
           wCyl(stopFwd, stopLat, 0.24, 0.014, 0.014, 0.34, 6, [0.76, 0.78, 0.80], MAT_STEEL, UV_WHITE);
           wBox(stopFwd - 0.012, stopFwd + 0.012, 0.50, 0.62, stopLat - 0.055, stopLat + 0.055, [0.98, 0.84, 0.14], MAT_PAINT, UV_WHITE);
           addVendingMachine(mb, p0.x + fx * 4.6 + outX * pl.signLat, y0 + 0.24, p0.z + fz * 4.6 + outZ * pl.signLat, 1, [0.85, 0.18, 0.20]);
@@ -9167,10 +9222,10 @@
           if (!nearCr) addCatenaryPortal(trackBuilderMB, p, p.y);
         }
 
-        // Dynamic block signal masts synced to signalSpecs[]
+        // Dynamic block signal masts synced to signalSpecs[] and dynamic loading gauge
         for (const sig of meta.signalSpecs) {
           const p = meta.sampleTrack(sig.lane, sig.s);
-          const off = sig.lane === 0 ? 0.64 : -0.64;
+          const off = getSignalLateralOffset(sig.lane, p.kappa);
           const sx = p.x + p.outX * off, sz = p.z + p.outZ * off;
           trackBuilderMB.addCylinder(sx, p.y, sz, 0.025, 0.022, 0.80, 6, [0.42, 0.45, 0.48], MAT_STEEL, UV_WHITE);
           trackBuilderMB.addOrientedBox(sx, p.y + 0.74, sz, p.outX, 0, p.outZ, 0, 1, 0, p.tx * sig.dir, 0, p.tz * sig.dir, 0.06, 0.145, 0.05, [0.12, 0.13, 0.15], MAT_STEEL);
@@ -13359,7 +13414,7 @@
           const distAhead = forwardDelta >= 0 ? forwardDelta : forwardDelta + total;
           const aspect = distAhead < 14.0 ? 'R' : (distAhead < 32.0 ? 'Y' : 'G');
           const p = sampleTrack(sig.lane, sig.s);
-          const off = sig.lane === 0 ? 0.64 : -0.64;
+          const off = getSignalLateralOffset(sig.lane, p.kappa);
           const sx = p.x + p.outX * off, sz = p.z + p.outZ * off;
           const fx = p.tx * sig.dir, fz = p.tz * sig.dir;
           const lenses = [
@@ -19744,7 +19799,128 @@
 
         const listTrains = () => TRAIN_CATALOG.map((t) => ({ id: t.id, name: t.name }));
 
-        return { auditTrain, auditAll, poseCab, clearCamera, listTrains, findStraightS };
+        // Read-only 3D loading-gauge sweep over currently loaded scene (table, track, modules, snow drifts)
+        const auditClearance = (opts = {}) => {
+          const envHW = opts.halfW || GAUGE_CAR_HALF_W;
+          const envY0 = opts.yMin !== undefined ? opts.yMin : 0.14;
+          const envY1 = opts.yMax || GAUGE_CAR_TOP_Y;
+          const envHL = opts.halfLen || (GAUGE_CAR_HALF_LEN + 0.13);
+          const step = opts.step || 0.75;
+          const tris = [];
+          const pushMB = (mb, src) => {
+            if (!mb || !mb.data || !mb.len) return;
+            const d = mb.data;
+            const st = FLOATS_PER_VERTEX * 3;
+            for (let i = 0; i < mb.len; i += st) {
+              const ax = d[i], ay = d[i + 1], az = d[i + 2];
+              const bx = d[i + FLOATS_PER_VERTEX], by = d[i + FLOATS_PER_VERTEX + 1], bz = d[i + FLOATS_PER_VERTEX + 2];
+              const cx = d[i + 2 * FLOATS_PER_VERTEX], cy = d[i + 2 * FLOATS_PER_VERTEX + 1], cz = d[i + 2 * FLOATS_PER_VERTEX + 2];
+              if (ay < 0.0 && by < 0.0 && cy < 0.0) continue;
+              if (ay > 3.1 && by > 3.1 && cy > 3.1) continue;
+              tris.push({
+                ax, ay, az, bx, by, bz, cx, cy, cz, src,
+                minX: Math.min(ax, bx, cx), maxX: Math.max(ax, bx, cx),
+                minY: Math.min(ay, by, cy), maxY: Math.max(ay, by, cy),
+                minZ: Math.min(az, bz, cz), maxZ: Math.max(az, bz, cz)
+              });
+            }
+          };
+          pushMB(tableBuilderMB, 'table');
+          pushMB(moduleBuilder, 'module');
+          if (typeof snowDriftBuilder !== 'undefined') pushMB(snowDriftBuilder, 'snow');
+          if (opts.includeTrack !== false) pushMB(trackBuilderMB, 'track');
+
+          const cs = 2.0;
+          const grid = new Map();
+          for (let idx = 0; idx < tris.length; idx++) {
+            const t = tris[idx];
+            const ix0 = Math.floor(t.minX / cs), ix1 = Math.floor(t.maxX / cs);
+            const iz0 = Math.floor(t.minZ / cs), iz1 = Math.floor(t.maxZ / cs);
+            for (let ix = ix0; ix <= ix1; ix++) {
+              for (let iz = iz0; iz <= iz1; iz++) {
+                const k = ix + ',' + iz;
+                let a = grid.get(k);
+                if (!a) { a = []; grid.set(k, a); }
+                a.push(idx);
+              }
+            }
+          }
+
+          const hits = new Map();
+          const seen = new Int32Array(tris.length);
+          let stamp = 0;
+          for (const lane of [0, 1]) {
+            const tot = trackLength(lane);
+            for (let s = 0; s < tot; s += step) {
+              const b = getCarBasis(lane, s, 1);
+              const rad = envHL + 0.5;
+              const ix0 = Math.floor((b.mx - rad) / cs), ix1 = Math.floor((b.mx + rad) / cs);
+              const iz0 = Math.floor((b.mz - rad) / cs), iz1 = Math.floor((b.mz + rad) / cs);
+              const cy0 = b.my + envY0, cy1 = b.my + envY1;
+              stamp++;
+              for (let ix = ix0; ix <= ix1; ix++) {
+                for (let iz = iz0; iz <= iz1; iz++) {
+                  const arr = grid.get(ix + ',' + iz);
+                  if (!arr) continue;
+                  for (let k = 0; k < arr.length; k++) {
+                    const idx = arr[k];
+                    if (seen[idx] === stamp) continue;
+                    seen[idx] = stamp;
+                    const t = tris[idx];
+                    if (t.maxY < cy0 || t.minY > cy1) continue;
+                    const maxE = Math.max(
+                      Math.hypot(t.bx - t.ax, t.by - t.ay, t.bz - t.az),
+                      Math.hypot(t.cx - t.ax, t.cy - t.ay, t.cz - t.az),
+                      Math.hypot(t.cx - t.bx, t.cy - t.by, t.cz - t.bz)
+                    );
+                    const divs = Math.min(12, Math.max(1, Math.ceil(maxE / 0.25)));
+                    let worst = null;
+                    for (let u = 0; u <= divs; u++) {
+                      for (let v = 0; v <= divs - u; v++) {
+                        const fu = u / divs, fv = v / divs, fw = 1 - fu - fv;
+                        const px = t.ax * fw + t.bx * fu + t.cx * fv;
+                        const py = t.ay * fw + t.by * fu + t.cy * fv;
+                        const pz = t.az * fw + t.bz * fu + t.cz * fv;
+                        const loc = b.toL(px, py, pz);
+                        if (loc[1] < envY0 || loc[1] > envY1 || Math.abs(loc[2]) > envHL) continue;
+                        const absX = Math.abs(loc[0]);
+                        if (absX < envHW + 0.04) {
+                          const margin = absX - envHW;
+                          if (!worst || margin < worst.margin) {
+                            worst = { margin, px, py, pz, lx: loc[0], ly: loc[1] };
+                          }
+                        }
+                      }
+                    }
+                    if (!worst) continue;
+                    const bk = `${t.src}:${Math.round(worst.px / 1.5)},${Math.round(worst.pz / 1.5)},${Math.round(b.my / 0.36)}`;
+                    const prev = hits.get(bk);
+                    if (!prev || worst.margin < prev.margin) {
+                      hits.set(bk, {
+                        src: t.src, lane, s: +s.toFixed(1),
+                        margin: +worst.margin.toFixed(3),
+                        pos: [+worst.px.toFixed(2), +worst.py.toFixed(2), +worst.pz.toFixed(2)],
+                        relX: +worst.lx.toFixed(2), relY: +worst.ly.toFixed(2)
+                      });
+                    }
+                  }
+                }
+              }
+            }
+          }
+          const list = Array.from(hits.values()).sort((a, b) => a.margin - b.margin);
+          const clipping = list.filter((h) => h.margin < -0.005);
+          const tight = list.filter((h) => h.margin >= -0.005 && h.margin <= 0.04);
+          return {
+            ok: clipping.length === 0,
+            clippingCount: clipping.length,
+            tightCount: tight.length,
+            envelope: { envHW, envY0, envY1, envHL },
+            worst: list.slice(0, 15)
+          };
+        };
+
+        return { auditTrain, auditAll, auditClearance, poseCab, clearCamera, listTrains, findStraightS };
       })();
 
       requestAnimationFrame(frame);
