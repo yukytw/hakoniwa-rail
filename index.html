@@ -9259,6 +9259,7 @@
       const GRID_D = GRID_Z1 - GRID_Z0; // 36 rows: gz in [-18..17]
       const STORAGE_KEY = "hakoniwa_n_gauge_modular_v3";
       const TRACK_STORAGE_KEY = "hakoniwa_n_gauge_track_v1";
+      const APP_STATE_STORAGE_KEY = "hakoniwa_n_gauge_app_state_v1";
 
       const LOCK_LABELS = {
         0: "",
@@ -11195,11 +11196,19 @@
               }
               if (typeof parsed.preset === "string") _loadedPresetId = parsed.preset;
               if (Array.isArray(parsed.modules)) _savedModulesCache = parsed.modules;
+              if (typeof state !== 'undefined') {
+                state.terrainStyle = currentTerrainStyle || 'classic';
+                state.activeScenePreset = _loadedPresetId || 'default';
+              }
               rebuildTableVBO();
               return;
             }
           }
         } catch (e) { /* ignore corrupt storage */ }
+        if (typeof state !== 'undefined') {
+          state.terrainStyle = currentTerrainStyle || 'classic';
+          state.activeScenePreset = _loadedPresetId || 'default';
+        }
         setWaterFromArray(makeDefaultWater());
         rebuildTableVBO();
       }
@@ -14779,6 +14788,7 @@
           if (activePointers.size < 2) {
             pinchActive = false;
             touchAxis = null;
+            if (!state.editMode) scheduleSaveAppState(350);
             if (activePointers.size === 1) {
               const rem = activePointers.values().next().value;
               lastX = rem.x; lastY = rem.y;
@@ -14835,7 +14845,9 @@
           return;
         }
         const wasClick = dragging && !dragMoved;
+        const movedCam = dragging && dragMoved && !state.editMode;
         dragging = false;
+        if (movedCam) scheduleSaveAppState(350);
         if (wasClick && !state.editMode && e.pointerType === 'touch') {
           const nowT = performance.now();
           if (nowT - lastTapTime < 320 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 28) {
@@ -15065,6 +15077,7 @@
           while (dYaw < -Math.PI) dYaw += Math.PI * 2;
           state.camLookYaw = clampVal(dYaw, -1.65, 1.65);
           state.camLookPitch = clampVal(wantPitch - basePitch, -0.85, 0.85);
+          scheduleSaveAppState(450);
           showSceneToast("已對準此處，滾輪／雙指可就地拉近");
           return;
         }
@@ -15073,6 +15086,7 @@
           tx, ty: 0.45, tz,
           dist: clampVal(Math.min(state.orbitDist, Math.max(7.2, state.orbitDist * 0.62)), 5.0, 28.0)
         };
+        scheduleSaveAppState(450);
         showSceneToast("已聚焦至此處，單指旋轉 · 雙指移動/縮放");
       }
       canvas.addEventListener('dblclick', (e) => {
@@ -15087,9 +15101,11 @@
         state.focusGoal = null;
         if (state.camMode !== 'overview') {
           state.camZoom = clampVal(state.camZoom * (1 + Math.sign(e.deltaY) * 0.11), 0.26, 2.1);
+          scheduleSaveAppState(350);
           return;
         }
         state.orbitDist = Math.max(3.4, Math.min(48.0, state.orbitDist * (1 + Math.sign(e.deltaY) * 0.09)));
+        scheduleSaveAppState(350);
       }, { passive: false });
 
       // =========================================================================
@@ -15118,10 +15134,12 @@
         const activeId = state.camMode === 'overview' ? state.camBookmark : state.camMode;
         document.querySelectorAll('.cam-btn').forEach((btn) => applyBtnActive(btn, btn.dataset.cam === activeId, true));
         if (typeof syncMobileCamUI === 'function') syncMobileCamUI();
+        scheduleSaveAppState(250);
       }
       function syncTimeButtons() {
         document.querySelectorAll('.time-btn').forEach((btn) => applyBtnActive(btn, btn.dataset.time === state.timeMode, false));
         if (typeof syncMobileEnvUI === 'function') syncMobileEnvUI();
+        scheduleSaveAppState(250);
       }
       function saveTrainAssignments() {
         try {
@@ -15553,6 +15571,7 @@
         builder.lastOverlayKey = "";
         setTimeMode(preset.timeMode);
         setSnowEnabled(!!preset.snow, true);
+        saveAppStateNow();
         syncScenePresetUI();
         syncBuilderUI();
         updateBuilderCount();
@@ -15616,6 +15635,7 @@
         if (typeof syncRotaryDialsUI === 'function') syncRotaryDialsUI(activeT, pct);
         if (typeof syncMobileDrivingUI === 'function') syncMobileDrivingUI();
         if (typeof syncMobileEnvUI === 'function') syncMobileEnvUI();
+        scheduleSaveAppState(300);
       }
 
       function updateLiveHUD() {
@@ -15664,7 +15684,156 @@
         if (!silent) showSceneToast(state.snowEnabled ? '❄ 開始下雪（冬季雪景）' : '☀ 已切換為晴朗天候');
       }
 
+      let _appStateBooted = false;
+      let _appStateSaveTimer = null;
+
+      function snapshotAppState() {
+        const r4 = (v) => Math.round(v * 10000) / 10000;
+        const r3 = (v) => Math.round(v * 1000) / 1000;
+        const camSrc = (state.editMode && state.bpSaved3D) ? state.bpSaved3D : state;
+        return {
+          v: 1,
+          timeMode: state.timeMode,
+          snowEnabled: !!state.snowEnabled,
+          activeTrack: state.activeTrack | 0,
+          interiorLights: !!state.interiorLights,
+          headLights: !!state.headLights,
+          portraitDockHidden: !!(typeof mobileUIState !== 'undefined' && mobileUIState.portraitDockHidden),
+          trains: state.trains.map((tr) => ({
+            throttle: r3(clampVal(tr.throttle, 0, 1)),
+            dir: tr.dir > 0 ? 1 : (tr.dir < 0 ? -1 : 0),
+            autoPilot: !!tr.autoPilot,
+            autoStop: !!tr.autoStop,
+            s: Number.isFinite(tr.s) ? r3(tr.s) : 0
+          })),
+          cam: {
+            camMode: camSrc.camMode,
+            camBookmark: state.camBookmark,
+            orbitYaw: r4(camSrc.orbitYaw),
+            orbitPitch: r4(camSrc.orbitPitch),
+            orbitDist: r4(camSrc.orbitDist),
+            orbitTarget: [r4(camSrc.orbitTarget[0]), r4(camSrc.orbitTarget[1]), r4(camSrc.orbitTarget[2])],
+            orbitFov: r4(state.orbitFov || 38),
+            orbitFocusRange: r4(state.orbitFocusRange || 9.5),
+            camZoom: r4(state.camZoom || 1.0),
+            camLookYaw: r4(state.camLookYaw || 0.0),
+            camLookPitch: r4(state.camLookPitch || 0.0)
+          }
+        };
+      }
+
+      function saveAppStateNow() {
+        if (!_appStateBooted || qaCameraOverride) return;
+        if (_appStateSaveTimer !== null) {
+          clearTimeout(_appStateSaveTimer);
+          _appStateSaveTimer = null;
+        }
+        try {
+          localStorage.setItem(APP_STATE_STORAGE_KEY, JSON.stringify(snapshotAppState()));
+        } catch (_e) {}
+      }
+
+      function scheduleSaveAppState(delayMs = 260) {
+        if (!_appStateBooted || qaCameraOverride) return;
+        if (_appStateSaveTimer !== null) clearTimeout(_appStateSaveTimer);
+        _appStateSaveTimer = setTimeout(saveAppStateNow, delayMs);
+      }
+
+      function loadAppStateFromStorage() {
+        let loaded = false;
+        try {
+          const raw = localStorage.getItem(APP_STATE_STORAGE_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (d && typeof d === 'object' && !Array.isArray(d)) {
+              loaded = true;
+              if (d.timeMode === 'day' || d.timeMode === 'dusk' || d.timeMode === 'night') {
+                state.timeMode = d.timeMode;
+                state.targetNightFactor = d.timeMode === 'day' ? 0.0 : (d.timeMode === 'dusk' ? 0.62 : 1.0);
+                state.nightFactor = state.targetNightFactor;
+              }
+              if (typeof d.snowEnabled === 'boolean') {
+                state.snowEnabled = d.snowEnabled;
+                state.targetSnowFactor = d.snowEnabled ? 1.0 : 0.0;
+                state.snowFactor = state.targetSnowFactor;
+              }
+              if (Number.isInteger(d.activeTrack) && d.activeTrack >= 0 && d.activeTrack < state.trains.length) {
+                state.activeTrack = d.activeTrack;
+              }
+              if (typeof d.interiorLights === 'boolean') state.interiorLights = d.interiorLights;
+              if (typeof d.headLights === 'boolean') state.headLights = d.headLights;
+              if (typeof d.portraitDockHidden === 'boolean' && typeof mobileUIState !== 'undefined') {
+                mobileUIState.portraitDockHidden = d.portraitDockHidden;
+              }
+              if (Array.isArray(d.trains)) {
+                for (let i = 0; i < state.trains.length; i++) {
+                  const st = d.trains[i];
+                  if (!st || typeof st !== 'object') continue;
+                  const tr = state.trains[i];
+                  if (Number.isFinite(st.throttle)) tr.throttle = clampVal(Number(st.throttle), 0, 1);
+                  if (Number.isFinite(st.dir)) tr.dir = st.dir > 0 ? 1 : (st.dir < 0 ? -1 : 0);
+                  if (typeof st.autoPilot === 'boolean') tr.autoPilot = st.autoPilot;
+                  if (typeof st.autoStop === 'boolean') tr.autoStop = st.autoStop;
+                  if (activeTrackMeta.isClosed) {
+                    if (Number.isFinite(st.s)) tr.s = wrapS(Number(st.s), trackLength(tr.lane));
+                    if (!tr.autoPilot && (tr.dir === 0 || tr.throttle === 0)) {
+                      tr.speed = 0;
+                    } else if (tr.autoPilot) {
+                      tr.speed = MAX_WORLD_SPEED * tr.cruiseFactor;
+                    } else {
+                      tr.speed = MAX_WORLD_SPEED * tr.throttle * tr.dir;
+                    }
+                    tr.stationStopTimer = 0;
+                    tr.stationCooldown = 1.5;
+                  }
+                }
+              }
+              if (d.cam && typeof d.cam === 'object') {
+                const c = d.cam;
+                if (c.camMode === 'overview' || c.camMode === 'pov' || c.camMode === 'follow' || c.camMode === 'closeup') {
+                  state.camMode = c.camMode;
+                }
+                if (c.camBookmark === 'overview' || c.camBookmark === 'table' || c.camBookmark === 'station' || c.camBookmark === 'crossing') {
+                  state.camBookmark = c.camBookmark;
+                }
+                if (Number.isFinite(c.orbitYaw)) state.orbitYaw = c.orbitYaw;
+                if (Number.isFinite(c.orbitPitch)) state.orbitPitch = clampVal(c.orbitPitch, 0.02, 1.44);
+                if (Number.isFinite(c.orbitDist)) state.orbitDist = clampVal(c.orbitDist, 3.4, 48.0);
+                if (Array.isArray(c.orbitTarget) && c.orbitTarget.length === 3 && c.orbitTarget.every(Number.isFinite)) {
+                  state.orbitTarget = [
+                    clampVal(c.orbitTarget[0], -16, 16),
+                    clampVal(c.orbitTarget[1], -2, 12),
+                    clampVal(c.orbitTarget[2], -16, 16)
+                  ];
+                }
+                if (Number.isFinite(c.orbitFov)) state.orbitFov = clampVal(c.orbitFov, 14, 68);
+                if (Number.isFinite(c.orbitFocusRange)) state.orbitFocusRange = clampVal(c.orbitFocusRange, 1.0, 30.0);
+                if (Number.isFinite(c.camZoom)) state.camZoom = clampVal(c.camZoom, 0.26, 2.1);
+                if (Number.isFinite(c.camLookYaw)) {
+                  state.camLookYaw = state.camMode === 'pov' ? clampVal(c.camLookYaw, -1.65, 1.65) : c.camLookYaw;
+                }
+                if (Number.isFinite(c.camLookPitch)) state.camLookPitch = clampVal(c.camLookPitch, -0.85, 0.95);
+                state.focusGoal = null;
+              }
+            }
+          }
+        } catch (_e) { /* ignore corrupt storage */ }
+        if (!loaded && _loadedPresetId && SCENE_PRESET_MAP[_loadedPresetId]) {
+          const p = SCENE_PRESET_MAP[_loadedPresetId];
+          state.timeMode = p.timeMode;
+          state.targetNightFactor = p.timeMode === 'day' ? 0.0 : (p.timeMode === 'dusk' ? 0.62 : 1.0);
+          state.nightFactor = state.targetNightFactor;
+          state.snowEnabled = !!p.snow;
+          state.targetSnowFactor = state.snowEnabled ? 1.0 : 0.0;
+          state.snowFactor = state.targetSnowFactor;
+        }
+        const initCam = computeCamera();
+        currentCamPos = initCam.eye.slice();
+        currentCamTarget = initCam.target.slice();
+      }
+
       loadTrainAssignments();
+      loadAppStateFromStorage();
 
       document.querySelectorAll('.cam-btn').forEach((btn) => btn.addEventListener('click', () => {
         if (state.blueprintView) { state.blueprintView = false; syncBuilderUI(); }
@@ -17175,7 +17344,17 @@
         else if (e.code === 'Space') { e.preventDefault(); t.autoPilot = false; t.throttle = 0; t.dir = 0; t.speed = 0; t.stationStopTimer = 0; syncControllerUI(); }
         else if (e.key >= '1' && e.key <= '7') {
           if (state.blueprintView) { state.blueprintView = false; syncBuilderUI(); }
-          state.camMode = ['overview', 'table', 'pov', 'station', 'crossing', 'follow', 'closeup'][Number(e.key) - 1];
+          const cam = ['overview', 'table', 'pov', 'station', 'crossing', 'follow', 'closeup'][Number(e.key) - 1];
+          state.camZoom = 1.0;
+          state.camLookYaw = 0.0;
+          state.camLookPitch = 0.0;
+          state.focusGoal = null;
+          resetCamVel();
+          if (cam === 'overview' || cam === 'table' || cam === 'station' || cam === 'crossing') {
+            applyStaticBookmark(cam);
+          } else {
+            state.camMode = cam;
+          }
           syncCameraButtons();
         }
         else if (e.key === 'n' || e.key === 'N') { const o = ['day', 'dusk', 'night']; setTimeMode(o[(o.indexOf(state.timeMode) + 1) % 3]); }
@@ -17401,6 +17580,7 @@
               state.orbitTarget = [g.tx, g.ty, g.tz];
               state.orbitDist = g.dist;
               state.focusGoal = null;
+              scheduleSaveAppState(200);
             }
           }
         } else if (!dragging && !pinchActive && !state.editMode && (Math.abs(camVel.yaw) > 0.002 || Math.abs(camVel.pitch) > 0.002 || Math.abs(camVel.vx) > 0.02 || Math.abs(camVel.vz) > 0.02)) {
@@ -17410,7 +17590,7 @@
             state.orbitTarget[2] = clampVal(state.orbitTarget[2] + camVel.vz * dt, -16, 16);
             camVel.vx *= panDamp;
             camVel.vz *= panDamp;
-            if (Math.abs(camVel.vx) <= 0.02 && Math.abs(camVel.vz) <= 0.02) resetCamVel();
+            if (Math.abs(camVel.vx) <= 0.02 && Math.abs(camVel.vz) <= 0.02) { resetCamVel(); scheduleSaveAppState(200); }
           } else {
             const damp = Math.exp(-dt * 11.0);
             const stepY = camVel.yaw * dt;
@@ -17427,7 +17607,7 @@
             }
             camVel.yaw *= damp;
             camVel.pitch *= damp;
-            if (Math.abs(camVel.yaw) <= 0.002 && Math.abs(camVel.pitch) <= 0.002) resetCamVel();
+            if (Math.abs(camVel.yaw) <= 0.002 && Math.abs(camVel.pitch) <= 0.002) { resetCamVel(); scheduleSaveAppState(200); }
           }
         }
         resizeCanvas();
@@ -19368,6 +19548,10 @@
         if (dock) dock.setAttribute('aria-hidden', String(next));
         if (expBtn) expBtn.setAttribute('aria-expanded', String(!next));
         syncMobileModeClasses();
+        scheduleSaveAppState(200);
+      }
+      if (mobileUIState.portraitDockHidden) {
+        setPortraitDockHidden(true);
       }
       bindSheetPullToClose({
         sheetEl: document.getElementById('mobileDriveDock'),
@@ -19920,8 +20104,50 @@
           };
         };
 
-        return { auditTrain, auditAll, auditClearance, poseCab, clearCamera, listTrains, findStraightS };
+        const getAppState = () => ({
+          activeScenePreset: state.activeScenePreset,
+          terrainStyle: state.terrainStyle,
+          timeMode: state.timeMode,
+          nightFactor: state.nightFactor,
+          snowEnabled: !!state.snowEnabled,
+          snowFactor: state.snowFactor,
+          activeTrack: state.activeTrack,
+          interiorLights: !!state.interiorLights,
+          headLights: !!state.headLights,
+          editMode: !!state.editMode,
+          portraitDockHidden: !!(typeof mobileUIState !== 'undefined' && mobileUIState.portraitDockHidden),
+          camMode: state.camMode,
+          camBookmark: state.camBookmark,
+          orbitYaw: state.orbitYaw,
+          orbitPitch: state.orbitPitch,
+          orbitDist: state.orbitDist,
+          orbitTarget: [...state.orbitTarget],
+          orbitFov: state.orbitFov,
+          orbitFocusRange: state.orbitFocusRange,
+          camZoom: state.camZoom,
+          camLookYaw: state.camLookYaw,
+          camLookPitch: state.camLookPitch,
+          currentCamPos: [...currentCamPos],
+          currentCamTarget: [...currentCamTarget],
+          trains: state.trains.map((tr) => ({
+            trainId: tr.trainId,
+            throttle: tr.throttle,
+            dir: tr.dir,
+            speed: tr.speed,
+            autoPilot: !!tr.autoPilot,
+            autoStop: !!tr.autoStop,
+            s: tr.s
+          }))
+        });
+
+        return { auditTrain, auditAll, auditClearance, getAppState, poseCab, clearCamera, listTrains, findStraightS };
       })();
+
+      window.addEventListener('pagehide', saveAppStateNow);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveAppStateNow();
+      });
+      _appStateBooted = true;
 
       requestAnimationFrame(frame);
     })();
