@@ -6267,15 +6267,15 @@
             const lz = p.z + p.outZ * off;
             if (lz < -9.50) return '軌道不可撞入北側山脈';
             // Alpine tunnel mass, portals & south mountain spur
-            if (lx >= -3.19 && lx <= 3.19 && lz >= -9.82 && lz <= -4.20) {
+            if (lx >= -2.54 && lx <= 2.54 && lz >= -9.92 && lz <= -4.20) {
               const throughBore =
                 Math.abs(p.tx) >= 0.85 &&
-                lz >= -9.28 && lz <= -6.72 &&
+                lz >= -9.40 && lz <= -6.56 &&
                 (!def || (!def.isStation && !def.isCrossing && !def.isBridge));
               if (!throughBore) return '軌道不可撞入山岳隧道山體';
             }
             // South flared portal wing walls
-            if (((lx >= -4.30 && lx < -3.19) || (lx > 3.19 && lx <= 4.30)) && lz >= -6.45 && lz <= -6.05) {
+            if (((lx >= -3.19 && lx < -2.54) || (lx > 2.54 && lx <= 3.19)) && lz >= -6.36 && lz <= -5.96) {
               return '軌道不可撞入山岳隧道護牆';
             }
           }
@@ -6316,8 +6316,8 @@
               const lx = p.x + p.outX * tOffs[k];
               const lz = p.z + p.outZ * tOffs[k];
               const okPoint = boreAlongX
-                ? (Math.abs(p.tx) >= 0.95 && Math.abs(p.z - (m.gz + 2.0)) <= 0.30 && lz >= m.gz + 0.72 && lz <= m.gz + 3.28)
-                : (Math.abs(p.tz) >= 0.95 && Math.abs(p.x - (m.gx + 2.0)) <= 0.30 && lx >= m.gx + 0.72 && lx <= m.gx + 3.28);
+                ? (Math.abs(p.tx) >= 0.95 && Math.abs(p.z - (m.gz + 2.0)) <= 0.30 && lz >= m.gz + 0.60 && lz <= m.gz + 3.40)
+                : (Math.abs(p.tz) >= 0.95 && Math.abs(p.x - (m.gx + 2.0)) <= 0.30 && lx >= m.gx + 0.60 && lx <= m.gx + 3.40);
               if (!okPoint) {
                 return '不可撞入山岳山洞（請對準洞口平直通過或先移除山洞）';
               }
@@ -8643,8 +8643,8 @@
         };
         emitTerrainHeightfield(mb, -18.2, 18.2, -18.2, -9.5, 34, 9, ridgeH, alpineStyle, { n: true, w: true, e: true });
 
-        // Hollow Double-Track Stone Tunnel Bore: x in [-2.85..+2.85], z in [-9.28..-6.72], ceiling y=2.46m (pantograph ~1.76m!)
-        const xW = -2.85, xE = 2.85, zN = -9.28, zS = -6.72, yWallTop = 1.96, yArchTop = 2.48;
+        // Hollow Double-Track Stone Tunnel Bore: x in [-2.20..+2.20], z in [-9.40..-6.56], ceiling y=2.48m (pantograph ~1.76m!)
+        const xW = -2.20, xE = 2.20, zN = -9.40, zS = -6.56, yWallTop = 1.96, yArchTop = 2.48;
         const sootCol = [0.11, 0.12, 0.14];
         const wallStone = isSnow ? [0.66, 0.68, 0.70] : [0.68, 0.67, 0.64];
         const copingCol = [0.76, 0.75, 0.72];
@@ -8656,7 +8656,7 @@
         const archPts = [];
         for (let k = 0; k <= 6; k++) {
           const ang = Math.PI * (k / 6); // 0 -> south, PI -> north
-          archPts.push([ -8.0 + Math.cos(ang) * 1.28, yWallTop + Math.sin(ang) * (yArchTop - yWallTop) ]);
+          archPts.push([ -7.98 + Math.cos(ang) * 1.42, yWallTop + Math.sin(ang) * (yArchTop - yWallTop) ]);
         }
         for (let k = 0; k < 6; k++) {
           const [z0, y0] = archPts[k], [z1, y1] = archPts[k + 1];
@@ -8668,10 +8668,10 @@
           const xa = dirX < 0 ? px - 0.34 : px;
           const xb = dirX < 0 ? px : px + 0.34;
           // Left (north) & right (south) piers stopping strictly at yArchTop=2.48
-          mb.addBox(xa, -0.04, -9.82, xb, yArchTop, zN, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
-          mb.addBox(xa, -0.04, zS, xb, yArchTop, -6.18, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+          mb.addBox(xa, -0.04, -9.92, xb, yArchTop, zN, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+          mb.addBox(xa, -0.04, zS, xb, yArchTop, -6.04, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
           // Upper spandrel wall strictly in y=[2.48..2.90] (zero overlap with piers or coping)
-          mb.addBox(xa, yArchTop, -9.82, xb, 2.90, -6.18, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+          mb.addBox(xa, yArchTop, -9.92, xb, 2.90, -6.04, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
           // Exact arch soffit liner, curved spandrel corner fills & non-touching outer voussoir accents
           for (let k = 0; k < 6; k++) {
             const [z0, y0] = archPts[k], [z1, y1] = archPts[k + 1];
@@ -8694,45 +8694,45 @@
           // Coping cornice cap flush at y=2.90 and flush on inner mountain face (never cuts into saddleH)
           const cx0 = dirX < 0 ? xa - 0.08 : xa;
           const cx1 = dirX < 0 ? xb : xb + 0.08;
-          mb.addBox(cx0, 2.90, -9.96, cx1, 3.06, -6.04, copingCol, MAT_MATTE, UV_CONCRETE, UV_CONCRETE);
-          // Flared wing walls
-          const wx0 = dirX < 0 ? px - 1.45 : px + 0.34;
-          const wx1 = dirX < 0 ? px - 0.34 : px + 1.45;
-          mb.addBox(wx0, -0.04, -9.95, wx1, 1.55, -9.55, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
-          mb.addBox(wx0, -0.04, -6.45, wx1, 1.55, -6.05, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+          mb.addBox(cx0, 2.90, -10.06, cx1, 3.06, -5.90, copingCol, MAT_MATTE, UV_CONCRETE, UV_CONCRETE);
+          // Flared wing walls (shortened & pushed outside DOUBLE_S_LOOP S-curve clearance)
+          const wx0 = dirX < 0 ? px - 0.99 : px + 0.34;
+          const wx1 = dirX < 0 ? px - 0.34 : px + 0.99;
+          mb.addBox(wx0, -0.04, -10.02, wx1, 1.55, -9.62, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+          mb.addBox(wx0, -0.04, -6.36, wx1, 1.55, -5.96, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
         };
         emitPortal(xW, -1);
         emitPortal(xE,  1);
 
         // Set-back hidden sealing walls (14cm behind dark bore lining, strictly between portals)
-        mb.addBox(-2.83, -0.04, -6.58, 2.83, 2.55, -6.32, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
-        mb.addBox(-2.83, -0.04, -9.95, 2.83, 2.84, -9.42, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
+        mb.addBox(-2.18, -0.04, -6.42, 2.18, 2.55, -6.16, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
+        mb.addBox(-2.18, -0.04, -9.90, 2.18, 2.84, -9.54, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
 
-        // Non-intersecting mountain saddle strictly inside x=[-2.85..+2.85] above tunnel crown (y >= 2.92m)
+        // Non-intersecting mountain saddle strictly inside x=[-2.20..+2.20] above tunnel crown (y >= 2.92m)
         const saddleH = (x, z) => {
-          const ex = Math.max(0, 1 - Math.pow(x / 3.4, 2));
-          const tS = Math.max(0, Math.min(1, (-6.72 - z) / 4.48));
+          const ex = Math.max(0, 1 - Math.pow(x / 2.75, 2));
+          const tS = Math.max(0, Math.min(1, (-6.56 - z) / 4.64));
           const dome = 1.05 * ex * Math.sin(Math.min(Math.PI, tS * Math.PI));
           const northJoin = 1.65 * tS * tS * (0.45 + 0.55 * ex);
           return 2.92 + dome + northJoin;
         };
         const saddleNx = 10, saddleNz = 8;
-        emitTerrainHeightfield(mb, -2.85, 2.85, -11.2, -6.72, saddleNx, saddleNz, saddleH, alpineStyle, {});
-        // Organic south mountain spur ramping smoothly from ground (z=-4.2) up to saddle crown (z=-6.72)
+        emitTerrainHeightfield(mb, -2.20, 2.20, -11.2, -6.56, saddleNx, saddleNz, saddleH, alpineStyle, {});
+        // Organic south mountain spur ramping smoothly from ground (z=-4.2) up to saddle crown (z=-6.56)
         const southSlopeH = (x, z) => {
-          const t = Math.max(0, Math.min(1, (-4.2 - z) / 2.52));
-          const ex = Math.max(0.25, 1 - Math.pow(x / 3.6, 2));
-          const topEdge = saddleH(x, -6.72);
+          const t = Math.max(0, Math.min(1, (-4.2 - z) / 2.36));
+          const ex = Math.max(0.25, 1 - Math.pow(x / 2.9, 2));
+          const topEdge = saddleH(x, -6.56);
           const sCurve = t * t * (3 - 2 * t);
           const base = -0.042 + (topEdge + 0.042) * Math.pow(sCurve, 0.85) * (t > 0.92 ? 1.0 : (0.62 + 0.38 * ex));
           return t >= 0.99 ? topEdge : Math.max(-0.042, base + 0.12 * Math.sin(x * 1.1 + z * 0.9) * Math.sin(t * Math.PI));
         };
         const southNz = 6;
-        emitTerrainHeightfield(mb, -2.85, 2.85, -6.72, -4.2, 10, southNz, southSlopeH, alpineStyle, {});
+        emitTerrainHeightfield(mb, -2.20, 2.20, -6.56, -4.2, 10, southNz, southSlopeH, alpineStyle, {});
 
         // Watertight side rock skirts matching exact heightfield grid steps (zero floating gap above coping!)
-        // - North of portal coping (z < -9.96) & south of portal pier (z > -6.18): drop to ground y=-0.042
-        // - Above portal/bore (z in [-9.96..-6.18]): tuck cleanly at y=2.90 (inside coping [2.90..3.06], never enters bore!)
+        // - North of portal coping (z < -10.06) & south of portal pier (z > -6.04): drop to ground y=-0.042
+        // - Above portal/bore (z in [-10.06..-6.04]): tuck cleanly at y=2.90 (inside coping [2.90..3.06], never enters bore!)
         const emitSideRockSeg = (xPos, sideSign, za, zb, yTopA, yTopB, yBot) => {
           const ya = Math.max(yBot, yTopA);
           const yb = Math.max(yBot, yTopB);
@@ -8744,7 +8744,7 @@
           }
         };
         const emitSplitSideSkirt = (zStart, zEnd, nz, hFn, splitZ, yBotBefore, yBotAfter) => {
-          for (const [xPos, sideSign] of [[-2.85, -1], [2.85, 1]]) {
+          for (const [xPos, sideSign] of [[-2.20, -1], [2.20, 1]]) {
             for (let iz = 0; iz < nz; iz++) {
               const za = zStart + (zEnd - zStart) * (iz / nz);
               const zb = zStart + (zEnd - zStart) * ((iz + 1) / nz);
@@ -8763,31 +8763,31 @@
             }
           }
         };
-        // Saddle skirts: ground north of -9.96, coping base 2.90 over portal/bore
-        emitSplitSideSkirt(-11.2, -6.72, saddleNz, saddleH, -9.96, -0.042, 2.90);
-        // South spur skirts: coping/spandrel base 2.48 over [-6.72..-6.18], ground south of -6.18
-        emitSplitSideSkirt(-6.72, -4.2, southNz, southSlopeH, -6.18, 2.48, -0.042);
+        // Saddle skirts: ground north of -10.06, coping base 2.90 over portal/bore
+        emitSplitSideSkirt(-11.2, -6.56, saddleNz, saddleH, -10.06, -0.042, 2.90);
+        // South spur skirts: coping/spandrel base 2.48 over [-6.56..-6.04], ground south of -6.04
+        emitSplitSideSkirt(-6.56, -4.2, southNz, southSlopeH, -6.04, 2.48, -0.042);
         // North back skirt closing saddleH at z=-11.2 (outward normal -Z)
         for (let ix = 0; ix < saddleNx; ix++) {
-          const xa = -2.85 + 5.70 * (ix / saddleNx);
-          const xb = -2.85 + 5.70 * ((ix + 1) / saddleNx);
+          const xa = -2.20 + 4.40 * (ix / saddleNx);
+          const xb = -2.20 + 4.40 * ((ix + 1) / saddleNx);
           const ya = saddleH(xa, -11.2), yb = saddleH(xb, -11.2);
           mb.pushQuadUV(xb, -0.042, -11.2, xa, -0.042, -11.2, xa, ya, -11.2, xb, yb, -11.2, rockCol, MAT_MATTE, UV_STONE_WALL);
         }
 
-        // Alpine conifer trees placed strictly on mountain slopes, tunnel saddle & south spur (x in [-2.3..+2.3] on saddle)
+        // Alpine conifer trees placed strictly on mountain slopes, tunnel saddle & south spur (x in [-1.75..+1.75] on saddle)
         const coniferPts = [
           [-16.2,-12.5,1.05],[-14.5,-13.5,1.2],[-12.8,-11.8,0.95],[-11.0,-14.0,1.15],
           [-9.4,-12.2,0.90],[-7.8,-14.8,1.10],[-6.2,-12.8,1.00],[-4.8,-15.5,1.18],
           [-2.0,-12.2,1.05],[0.2,-11.8,0.95],[2.4,-12.8,1.12],[4.6,-15.2,1.20],
           [6.5,-12.4,0.96],[8.2,-14.6,1.10],[10.2,-12.0,1.02],[12.0,-13.6,1.22],
-          [14.2,-12.2,0.98],[16.0,-13.8,1.14],[-1.4,-7.9,0.78],[1.3,-8.2,0.82],
-          [0.0,-8.8,0.88],[-2.1,-8.5,0.84],[2.1,-8.4,0.86],[0.0,-9.8,0.94],
-          [-1.8,-5.6,0.88],[1.7,-5.5,0.92],[0.2,-5.9,0.85],
+          [14.2,-12.2,0.98],[16.0,-13.8,1.14],[-1.3,-7.9,0.78],[1.2,-8.2,0.82],
+          [0.0,-8.8,0.88],[-1.7,-8.5,0.84],[1.7,-8.4,0.86],[0.0,-9.8,0.94],
+          [-1.5,-5.6,0.88],[1.4,-5.5,0.92],[0.2,-5.9,0.85],
           [-15.2,-16.0,1.08],[-8.8,-16.4,1.15],[8.8,-16.2,1.12],[14.8,-16.0,1.06]
         ];
         coniferPts.forEach(([tx, tz, ts]) => {
-          const ty = tz > -6.72 ? southSlopeH(tx, tz) : (tz > -11.1 ? saddleH(tx, tz) : ridgeH(tx, tz));
+          const ty = tz > -6.56 ? southSlopeH(tx, tz) : (tz > -11.1 ? saddleH(tx, tz) : ridgeH(tx, tz));
           if (ty > 0.25) emitConiferTree(mb, tx, ty, tz, ts, isSnow);
         });
 
@@ -9146,7 +9146,7 @@
           const p = meta.sampleTrack('mid', sMid);
           if (p.isStation || p.isCrossing || p.isBridge || (isPointOverRiver(p.x, p.z) && p.y < RIVER_VIADUCT_MIN_Y)) continue;
           if (hasOtherTrackNear(meta, p.x, p.z, p.y, 2.05, 'above')) continue;
-          if ((currentTerrainStyle === 'alpine_tunnel' || currentTerrainStyle === 'snow_alpine') && p.z < -6.6 && p.z > -9.4 && Math.abs(p.x) < 3.6) continue;
+          if ((currentTerrainStyle === 'alpine_tunnel' || currentTerrainStyle === 'snow_alpine') && p.z < -6.4 && p.z > -9.5 && Math.abs(p.x) < 3.1) continue;
           if (typeof placedModules !== 'undefined' && placedModules.length > 0) {
             let inUserTunnel = false;
             for (const m of placedModules) {
@@ -10032,7 +10032,7 @@
               ? getTunnelTrackInfo(item.gx, item.gz, item.rot)
               : { ok: true, onTrack: false, railY: 0 };
             const railY = (tInfo.ok && tInfo.onTrack) ? tInfo.railY : 0;
-            const xW = 0.24, xE = 3.76, zN = 0.72, zS = 3.28;
+            const xW = 0.24, xE = 3.76, zN = 0.60, zS = 3.40;
             const yWallTop = railY + 1.24, yArchTop = railY + 1.76;
             const ySpandrelTop = yArchTop + 0.36, yCopeTop = ySpandrelTop + 0.14;
             const sootCol = [0.11, 0.12, 0.14];
@@ -10041,14 +10041,14 @@
             const rockCol = isSnowTun ? [0.56, 0.58, 0.62] : [0.54, 0.53, 0.50];
             const turfSlope = isSnowTun ? [0.84, 0.89, 0.94] : [0.34, 0.54, 0.28];
 
-            // Dark interior bore lining walls facing INTO bore (x in [0.24..3.76], z in [0.72..3.28])
+            // Dark interior bore lining walls facing INTO bore (x in [0.24..3.76], z in [0.60..3.40])
             mb.pushQuadUV(xW, -0.02, zN, xE, -0.02, zN, xE, yWallTop, zN, xW, yWallTop, zN, sootCol, MAT_MATTE, UV_STONE_WALL);
             mb.pushQuadUV(xE, -0.02, zS, xW, -0.02, zS, xW, yWallTop, zS, xE, yWallTop, zS, sootCol, MAT_MATTE, UV_STONE_WALL);
             // Dark interior 6-segment arched soot ceiling
             const archPts = [];
             for (let k = 0; k <= 6; k++) {
-              const ang = Math.PI * (k / 6); // 0 -> south (3.28), PI -> north (0.72)
-              archPts.push([2.0 + Math.cos(ang) * 1.28, yWallTop + Math.sin(ang) * (yArchTop - yWallTop)]);
+              const ang = Math.PI * (k / 6); // 0 -> south (3.40), PI -> north (0.60)
+              archPts.push([2.0 + Math.cos(ang) * 1.40, yWallTop + Math.sin(ang) * (yArchTop - yWallTop)]);
             }
             for (let k = 0; k < 6; k++) {
               const [z0, y0] = archPts[k], [z1, y1] = archPts[k + 1];
@@ -10059,9 +10059,9 @@
             const emitLocalPortal = (px, dirX) => {
               const xa = dirX < 0 ? 0.02 : px;
               const xb = dirX < 0 ? px : 3.98;
-              mb.addBox(xa, -0.02, 0.18, xb, yArchTop, zN, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
-              mb.addBox(xa, -0.02, zS, xb, yArchTop, 3.82, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
-              mb.addBox(xa, yArchTop, 0.18, xb, ySpandrelTop, 3.82, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+              mb.addBox(xa, -0.02, 0.14, xb, yArchTop, zN, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+              mb.addBox(xa, -0.02, zS, xb, yArchTop, 3.86, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
+              mb.addBox(xa, yArchTop, 0.14, xb, ySpandrelTop, 3.86, wallStone, MAT_MATTE, UV_STONE_WALL, UV_CONCRETE);
               for (let k = 0; k < 6; k++) {
                 const [z0, y0] = archPts[k], [z1, y1] = archPts[k + 1];
                 const bCol = (k % 2 === 0) ? [0.74, 0.72, 0.68] : [0.60, 0.59, 0.56];
@@ -10078,26 +10078,26 @@
               }
               const cx0 = dirX < 0 ? 0.00 : xa;
               const cx1 = dirX < 0 ? xb : 4.00;
-              mb.addBox(cx0, ySpandrelTop, 0.10, cx1, yCopeTop, 3.90, copingCol, MAT_MATTE, UV_CONCRETE, UV_CONCRETE);
+              mb.addBox(cx0, ySpandrelTop, 0.06, cx1, yCopeTop, 3.94, copingCol, MAT_MATTE, UV_CONCRETE, UV_CONCRETE);
             };
             emitLocalPortal(xW, -1);
             emitLocalPortal(xE,  1);
 
-            // Set-back hidden sealing rock walls (14cm behind dark bore walls)
-            mb.addBox(0.26, -0.02, 0.24, 3.74, yArchTop + 0.10, 0.58, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
-            mb.addBox(0.26, -0.02, 3.42, 3.74, yArchTop + 0.10, 3.76, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
+            // Set-back hidden sealing rock walls (14cm behind dark bore walls, strictly inside piers)
+            mb.addBox(0.26, -0.02, 0.20, 3.74, yArchTop + 0.10, 0.46, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
+            mb.addBox(0.26, -0.02, 3.54, 3.74, yArchTop + 0.10, 3.80, rockCol, MAT_MATTE, UV_STONE_WALL, UV_STONE_WALL);
 
             // Organic grassy/rocky mountain mound strictly above coping cap over the bore, sloping to ground on north/south edges
             const moundH = (lx, lz) => {
               const ex = Math.max(0.22, 1.0 - Math.pow((lx - 2.0) / 2.25, 2));
-              if (lz >= 0.55 && lz <= 3.45) {
-                const tZ = Math.sin(((lz - 0.55) / 2.90) * Math.PI);
+              if (lz >= 0.50 && lz <= 3.50) {
+                const tZ = Math.sin(((lz - 0.50) / 3.00) * Math.PI);
                 const dome = (0.72 + 0.18 * Math.sin(lx * 1.45 + lz * 1.15)) * tZ * (0.45 + 0.55 * ex);
                 return (yCopeTop + 0.04) + Math.max(0, dome);
               }
-              const edgeT = lz < 0.55
-                ? Math.max(0, (lz - 0.06) / (0.55 - 0.06))
-                : Math.max(0, (3.94 - lz) / (3.94 - 3.45));
+              const edgeT = lz < 0.50
+                ? Math.max(0, (lz - 0.06) / (0.50 - 0.06))
+                : Math.max(0, (3.94 - lz) / (3.94 - 3.50));
               const s = edgeT * edgeT * (3 - 2 * edgeT);
               return -0.02 + (yCopeTop + 0.06) * s;
             };
@@ -10109,8 +10109,8 @@
             emitTerrainHeightfield(mb, xW, xE, 0.06, 3.94, 8, 10, moundH, moundStyle, {});
 
             // Side rock skirts matching full moundH span [0.06..3.94]:
-            // - Outside portal piers (z < 0.18 or z > 3.82): drop to ground y=-0.02
-            // - Above portal/bore (z in [0.18..3.82]): tuck cleanly inside coping cap at y=ySpandrelTop (never enters bore!)
+            // - Outside portal piers (z < 0.14 or z > 3.86): drop to ground y=-0.02
+            // - Above portal/bore (z in [0.14..3.86]): tuck cleanly inside coping cap at y=ySpandrelTop (never enters bore!)
             const emitTunSkirtSeg = (xPos, sideSign, za, zb, ya, yb, yBot) => {
               const topA = Math.max(yBot, ya);
               const topB = Math.max(yBot, yb);
@@ -10127,13 +10127,13 @@
                 const za = zMinM + (zMaxM - zMinM) * (iz / mNz);
                 const zb = zMinM + (zMaxM - zMinM) * ((iz + 1) / mNz);
                 const cuts = [za];
-                if (0.18 > za + 1e-5 && 0.18 < zb - 1e-5) cuts.push(0.18);
-                if (3.82 > za + 1e-5 && 3.82 < zb - 1e-5) cuts.push(3.82);
+                if (0.14 > za + 1e-5 && 0.14 < zb - 1e-5) cuts.push(0.14);
+                if (3.86 > za + 1e-5 && 3.86 < zb - 1e-5) cuts.push(3.86);
                 cuts.push(zb);
                 for (let ci = 0; ci < cuts.length - 1; ci++) {
                   const ca = cuts[ci], cb = cuts[ci + 1];
                   const zMid = (ca + cb) * 0.5;
-                  const yBot = (zMid > 0.18 && zMid < 3.82) ? ySpandrelTop : -0.02;
+                  const yBot = (zMid > 0.14 && zMid < 3.86) ? ySpandrelTop : -0.02;
                   const fA = (ca - za) / (zb - za), fB = (cb - za) / (zb - za);
                   const y0 = moundH(xPos, za), y1 = moundH(xPos, zb);
                   emitTunSkirtSeg(xPos, sideSign, ca, cb, y0 + (y1 - y0) * fA, y0 + (y1 - y0) * fB, yBot);
