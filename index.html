@@ -367,7 +367,7 @@
     .d-scene-card.is-active .d-scene-card-desc {
       color: rgba(242, 234, 215, 0.85);
     }
-    [data-scene-preset].is-active:not(.d-scene-card):not(.m-env-preset-btn) {
+    [data-scene-preset].is-active:not(.d-scene-card):not(.m-env-preset-btn):not(.m-scene-diorama-card) {
       background: #5C1420 !important;
       color: #F2EAD7 !important;
       border-color: #822333 !important;
@@ -3688,6 +3688,8 @@
         gap: 8px;
         font-size: 12px;
         font-weight: 600;
+        width: max-content;
+        white-space: nowrap;
         pointer-events: auto;
       }
       #mOnboardToast.is-open {
@@ -3711,6 +3713,658 @@
         font-size: 16px;
         font-weight: 700;
         flex-shrink: 0;
+      }
+    }
+
+    /* =====================================================================
+       Proposal B: Default Hidden Rules (Desktop >=640px) & Upgraded Tile SVG
+       ===================================================================== */
+    #mGameDock,
+    #mSceneTrayBody,
+    #mTrackSubBar,
+    #mTrackRoutesRow,
+    #mTrackOpenPill,
+    #mEraseBanner,
+    #mMoveBanner,
+    #mObjectActionBubble {
+      display: none;
+    }
+    .mod-tile-svg {
+      width: 34px;
+      height: 34px;
+      display: block;
+    }
+    #mEditSceneBtn {
+      flex: 1 1 0%;
+      min-width: 0;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--foreground);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    #mEditSceneBtn.is-active {
+      background: rgba(92, 20, 32, 0.14);
+      color: #5C1420;
+      border-color: #822333;
+    }
+    #mEditSceneLabel {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .m-edit-scene-caret {
+      font-size: 10px;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       Proposal B: Mobile Portrait Full-Bleed Canvas + Floating Game Dock
+       ===================================================================== */
+    @media (max-width: 639px), (max-height: 500px) and (pointer: coarse) {
+      /* Portrait-only full-bleed floating HUD */
+      body.edit-mode-active:not(.mobile-landscape) #mobileEditBar {
+        min-height: 48px;
+        padding: 4px 5px;
+        border-radius: 16px;
+        background: rgba(252, 250, 246, 0.88);
+        backdrop-filter: blur(16px) saturate(1.15);
+        -webkit-backdrop-filter: blur(16px) saturate(1.15);
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      }
+      body.edit-mode-active:not(.mobile-landscape) #mOvSceneSection {
+        display: none !important;
+      }
+
+      /* Transparent floating container holding Banners + Glass Tray + Game Dock */
+      body.edit-mode-active:not(.mobile-landscape) #builderPanel {
+        left: max(8px, env(safe-area-inset-left));
+        right: max(8px, env(safe-area-inset-right));
+        bottom: max(8px, env(safe-area-inset-bottom));
+        padding: 0 !important;
+        border-radius: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        max-height: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        pointer-events: none;
+        display: flex !important;
+        flex-direction: column;
+        gap: 6px;
+        transform: none !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPanel.hidden {
+        display: none !important;
+      }
+
+      /* Hide legacy bottom-sheet chrome on mobile portrait */
+      body.edit-mode-active:not(.mobile-landscape) #builderSheetHandle,
+      body.edit-mode-active:not(.mobile-landscape) #builderTabsBar,
+      body.edit-mode-active:not(.mobile-landscape) #mBuilderInlineTools,
+      body.edit-mode-active:not(.mobile-landscape) #mTrackSmartBar,
+      body.edit-mode-active:not(.mobile-landscape) #mTrackSlopeActionRow {
+        display: none !important;
+      }
+
+      /* Floating Status Banners above tray/dock */
+      body.edit-mode-active:not(.mobile-landscape) #mTrackOpenPill.is-open,
+      body.edit-mode-active:not(.mobile-landscape) #mEraseBanner.is-open,
+      body.edit-mode-active:not(.mobile-landscape) #mMoveBanner.is-open {
+        display: inline-flex !important;
+        align-self: center;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        padding: 4px 5px 4px 12px;
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 700;
+        pointer-events: auto;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+      body.edit-mode-active:not(.mobile-landscape) #mTrackOpenPill {
+        background: rgba(255, 248, 232, 0.94);
+        color: #92400e;
+        border: 1px solid rgba(217, 119, 6, 0.42);
+      }
+      #mTrackOpenAutoBtn {
+        min-height: 28px;
+        padding: 0 10px;
+        border-radius: 9999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: #5C1420;
+        color: #F2EAD7;
+        border: 0;
+        white-space: nowrap;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #mEraseBanner {
+        background: rgba(153, 27, 27, 0.92);
+        color: #fef2f2;
+        border: 1px solid rgba(252, 165, 165, 0.35);
+      }
+      body.edit-mode-active:not(.mobile-landscape) #mMoveBanner {
+        background: rgba(92, 20, 32, 0.92);
+        color: #F2EAD7;
+        border: 1px solid rgba(242, 234, 215, 0.3);
+      }
+      #mEraseDoneBtn,
+      #mMoveCancelBtn {
+        min-height: 28px;
+        padding: 0 10px;
+        border-radius: 9999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.2);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        white-space: nowrap;
+      }
+
+      /* Shared Translucent Glass Tray look */
+      body.edit-mode-active:not(.mobile-landscape) #mSceneTrayBody,
+      body.edit-mode-active:not(.mobile-landscape) #buildingTabBody,
+      body.edit-mode-active:not(.mobile-landscape) #trackTabBody {
+        display: none !important;
+        pointer-events: auto;
+        flex: none !important;
+        background: rgba(252, 250, 246, 0.88);
+        backdrop-filter: blur(18px) saturate(1.15);
+        -webkit-backdrop-filter: blur(18px) saturate(1.15);
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        border-radius: 18px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+        overflow: hidden;
+      }
+      body.edit-mode-active:not(.mobile-landscape).m-dock-scenes:not(.m-tray-collapsed) #mSceneTrayBody,
+      body.edit-mode-active:not(.mobile-landscape).m-dock-buildings:not(.m-tray-collapsed) #buildingTabBody,
+      body.edit-mode-active:not(.mobile-landscape).m-dock-tracks:not(.m-tray-collapsed) #trackTabBody {
+        display: flex !important;
+        flex-direction: column;
+      }
+
+      /* Scenes Tray */
+      .m-scene-atmo-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+        padding: 7px 8px 4px;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+      }
+      .m-scene-atmo-btn {
+        min-height: 32px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        background: rgba(255, 255, 255, 0.72);
+        color: #334155;
+        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+      .m-scene-atmo-btn.is-active {
+        background: #5C1420;
+        color: #F2EAD7;
+        border-color: #822333;
+      }
+      #mSceneCardsRow {
+        display: flex;
+        flex-direction: row;
+        gap: 8px;
+        padding: 7px 8px 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+      }
+      .m-scene-diorama-card {
+        flex: 0 0 116px;
+        height: 92px;
+        border-radius: 13px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1.5px solid rgba(15, 23, 42, 0.12);
+        padding: 0;
+        transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease, box-shadow 140ms ease;
+      }
+      .m-scene-diorama-card:active {
+        transform: scale(0.96);
+      }
+      .m-scene-diorama-card.is-active {
+        border: 2px solid #822333;
+        box-shadow: 0 4px 14px rgba(92, 20, 32, 0.22);
+        background: #fdf6f6;
+      }
+      .m-scene-thumb {
+        width: 100%;
+        height: 54px;
+        flex-shrink: 0;
+        overflow: hidden;
+        background: #e2e8f0;
+      }
+      .m-scene-meta {
+        flex: 1 1 0%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        padding: 0 7px;
+        min-width: 0;
+      }
+      .m-scene-name {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .m-scene-mood {
+        font-size: 9.5px;
+        font-weight: 700;
+        padding: 1.5px 4.5px;
+        border-radius: 9999px;
+        background: rgba(15, 23, 42, 0.07);
+        color: #475569;
+        flex-shrink: 0;
+      }
+      .m-scene-diorama-card.is-active .m-scene-mood {
+        background: rgba(92, 20, 32, 0.14);
+        color: #5C1420;
+      }
+
+      /* Buildings Tray on Portrait */
+      body.edit-mode-active:not(.mobile-landscape) #builderCatBar {
+        padding: 6px 8px 4px !important;
+        gap: 5px !important;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderCatBar .cat-btn {
+        min-height: 30px !important;
+        min-width: 44px !important;
+        padding: 0 11px !important;
+        border-radius: 9999px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette {
+        display: flex !important;
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        padding: 7px 8px 8px !important;
+        gap: 7px !important;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette > button.mod-tile-btn {
+        position: relative;
+        flex: 0 0 80px !important;
+        min-width: 80px !important;
+        max-width: 80px !important;
+        height: 82px !important;
+        padding: 6px 4px 5px !important;
+        border-radius: 14px !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        gap: 3px !important;
+        background: rgba(255, 255, 255, 0.8) !important;
+        border: 1.5px solid rgba(15, 23, 42, 0.1) !important;
+        transition: transform 120ms ease, border-color 140ms ease, box-shadow 140ms ease;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette > button.mod-tile-btn:active {
+        transform: scale(0.95);
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette > button.mod-tile-btn.is-active {
+        border: 2px solid #822333 !important;
+        background: rgba(92, 20, 32, 0.12) !important;
+        box-shadow: 0 4px 12px rgba(92, 20, 32, 0.18);
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette .mod-tile-top {
+        justify-content: center !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette .mod-tile-svg {
+        width: 44px !important;
+        height: 44px !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette .mod-tile-size {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        font-size: 9px !important;
+        padding: 1px 4px !important;
+        border-radius: 9999px !important;
+        background: rgba(15, 23, 42, 0.08) !important;
+        border: 0 !important;
+        color: #334155 !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette .mod-tile-size.is-1x1,
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette .mod-tile-desc {
+        display: none !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #builderPalette .mod-tile-name {
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        line-height: 1.15 !important;
+        color: #1e293b;
+        text-align: center;
+      }
+
+      /* Tracks Tray on Portrait */
+      body.edit-mode-active:not(.mobile-landscape) #mTrackSubBar {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px 5px;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+        overflow-x: auto;
+      }
+      .m-track-subseg {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.08);
+        flex-shrink: 0;
+      }
+      .m-track-subseg-btn {
+        min-height: 28px;
+        padding: 0 11px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #475569;
+        border: 0;
+        background: transparent;
+        white-space: nowrap;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .m-track-subseg-btn.is-active {
+        background: #5C1420;
+        color: #F2EAD7;
+        box-shadow: 0 2px 6px rgba(92, 20, 32, 0.22);
+      }
+      .m-track-build-ctrls {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+      .m-track-routes-hint {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      body.edit-mode-active:not(.mobile-landscape).m-track-routes .m-track-build-ctrls {
+        display: none !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape).m-track-routes .m-track-routes-hint {
+        display: inline-flex !important;
+      }
+      .m-routes-hint-txt {
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        white-space: nowrap;
+      }
+      #mTrackLevelChip {
+        font-size: 10.5px;
+        font-weight: 800;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        padding: 3px 5px;
+        border-radius: 7px;
+        background: rgba(15, 23, 42, 0.08);
+        color: #1e293b;
+        white-space: nowrap;
+      }
+      .m-slope-chip,
+      #mTrackUndoChip,
+      #mTrackStaChip,
+      #mTrackStaChip2 {
+        min-height: 30px;
+        min-width: 32px;
+        padding: 0 7px;
+        border-radius: 8px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        background: rgba(255, 255, 255, 0.8);
+        color: #1e293b;
+        white-space: nowrap;
+      }
+      .m-slope-chip.is-active {
+        background: #5C1420;
+        color: #F2EAD7;
+        border-color: #822333;
+      }
+      .m-slope-chip:disabled,
+      #mTrackUndoChip:disabled {
+        opacity: 0.36;
+      }
+      body.edit-mode-active:not(.mobile-landscape):not(.m-track-routes) #trackPalette {
+        display: flex !important;
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        padding: 7px 8px 8px !important;
+        gap: 7px !important;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      body.edit-mode-active:not(.mobile-landscape) #trackPalette > button {
+        flex: 0 0 88px !important;
+        min-width: 88px !important;
+        max-width: 88px !important;
+        height: 78px !important;
+        padding: 7px 6px !important;
+        border-radius: 13px !important;
+        background: rgba(255, 255, 255, 0.82);
+      }
+      body.edit-mode-active:not(.mobile-landscape).m-track-routes #trackPalette {
+        display: none !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape).m-track-routes #mTrackRoutesRow {
+        display: flex !important;
+        flex-direction: row;
+        gap: 8px;
+        padding: 7px 8px 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+      }
+      .m-track-route-card {
+        flex: 0 0 112px;
+        height: 82px;
+        border-radius: 13px;
+        border: 1.5px solid rgba(15, 23, 42, 0.12);
+        background: rgba(255, 255, 255, 0.88);
+        padding: 6px 6px 5px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        transition: transform 130ms ease, border-color 140ms ease, box-shadow 140ms ease;
+      }
+      .m-track-route-card:active {
+        transform: scale(0.96);
+      }
+      .m-track-route-card.is-active {
+        border: 2px solid #822333;
+        background: #fdf6f6;
+        box-shadow: 0 4px 12px rgba(92, 20, 32, 0.2);
+      }
+      .m-track-route-name {
+        font-size: 11px;
+        font-weight: 700;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+
+      /* Floating 4-Tab Game Dock */
+      body.edit-mode-active:not(.mobile-landscape) #mGameDock {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        border-radius: 18px;
+        pointer-events: auto;
+        background: rgba(252, 250, 246, 0.92);
+        backdrop-filter: blur(18px) saturate(1.15);
+        -webkit-backdrop-filter: blur(18px) saturate(1.15);
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+      }
+      .m-dock-btn {
+        min-height: 48px;
+        border-radius: 14px;
+        border: 0;
+        background: transparent;
+        color: #334155;
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        transition: background 150ms ease, color 150ms ease, transform 120ms ease;
+      }
+      .m-dock-btn:active {
+        transform: scale(0.95);
+      }
+      .m-dock-btn.is-active {
+        background: #5C1420;
+        color: #F2EAD7;
+        box-shadow: 0 4px 12px rgba(92, 20, 32, 0.25);
+      }
+      #mDockErase.is-active {
+        background: #b91c1c;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(185, 28, 28, 0.28);
+      }
+
+      /* Portrait FAB visibility by dockTab */
+      body.edit-mode-active:not(.mobile-landscape).m-dock-scenes #mBuilderFabWrap,
+      body.edit-mode-active:not(.mobile-landscape).m-dock-tracks #mBuilderFabWrap {
+        display: none !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape).m-dock-erase #mBuilderFabWrap {
+        display: flex !important;
+      }
+      body.edit-mode-active:not(.mobile-landscape).m-dock-erase #mFabRotate {
+        display: none !important;
+      }
+
+      /* Direct Manipulation Floating Action Bubble */
+      #mObjectActionBubble {
+        position: fixed;
+        z-index: 41;
+        transform: translate(-50%, -100%);
+        align-items: center;
+        gap: 4px;
+        padding: 4px 5px 4px 10px;
+        border-radius: 9999px;
+        background: rgba(15, 23, 42, 0.92);
+        color: #f8fafc;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+        white-space: nowrap;
+        pointer-events: auto;
+      }
+      #mObjectActionBubble.is-open {
+        display: inline-flex !important;
+      }
+      #mObjActName {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #fef3c7;
+        max-width: 72px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-right: 2px;
+      }
+      #mObjActRotate,
+      #mObjActMove,
+      #mObjActDelete,
+      #mObjActClose {
+        min-height: 34px;
+        min-width: 34px;
+        padding: 0 8px;
+        border-radius: 9999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.12);
+        color: #f8fafc;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        transition: transform 110ms ease, background 120ms ease;
+      }
+      #mObjActRotate:active,
+      #mObjActMove:active,
+      #mObjActDelete:active,
+      #mObjActClose:active {
+        transform: scale(0.94);
+      }
+      #mObjActDelete {
+        background: rgba(220, 38, 38, 0.85);
+        border-color: rgba(252, 165, 165, 0.38);
+      }
+      #mObjActClose {
+        padding: 0;
+        width: 32px;
+        min-width: 32px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      /* Mobile Landscape explicitly keeps its 304px side drawer intact */
+      body.mobile-landscape #mGameDock,
+      body.mobile-landscape #mSceneTrayBody,
+      body.mobile-landscape #mTrackSubBar,
+      body.mobile-landscape #mTrackRoutesRow,
+      body.mobile-landscape #mTrackOpenPill,
+      body.mobile-landscape #mEraseBanner,
+      body.mobile-landscape #mMoveBanner {
+        display: none !important;
+      }
+      body.mobile-landscape.edit-mode-active #mOvSceneSection {
+        display: block !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .m-dock-btn,
+        .m-scene-diorama-card,
+        .m-track-route-card,
+        #builderPalette > button.mod-tile-btn {
+          transition: none !important;
+        }
       }
     }
 
@@ -3893,6 +4547,31 @@
         <button id="mLandscapeCollapseBtn" type="button" class="mobile-only-ui" aria-label="收合側邊拼圖箱" title="收合拼圖箱">▸</button>
       </div>
 
+      <!-- Portrait Floating Status Banners (Proposal B) -->
+      <div id="mTrackOpenPill" class="mobile-only-ui" role="status" aria-live="polite">
+        <span id="mTrackOpenText">⚠ 剩 0 段</span>
+        <button id="mTrackOpenAutoBtn" type="button">⚡ 自動閉合</button>
+      </div>
+      <div id="mEraseBanner" class="mobile-only-ui" role="status" aria-live="polite">
+        <span>點擊或滑動拆除物件／水域</span>
+        <button id="mEraseDoneBtn" type="button">完成</button>
+      </div>
+      <div id="mMoveBanner" class="mobile-only-ui" role="status" aria-live="polite">
+        <span id="mMoveBannerText">點擊空地放下建築</span>
+        <button id="mMoveCancelBtn" type="button">取消</button>
+      </div>
+
+      <!-- Portrait Scenes Tray Body (Proposal B) -->
+      <div id="mSceneTrayBody" class="mobile-only-ui" role="tabpanel" aria-label="預設場景與光影">
+        <div class="m-scene-atmo-row" role="group" aria-label="環境與天候">
+          <button id="mSceneTimeDay" type="button" class="m-scene-atmo-btn" data-st="day">日景</button>
+          <button id="mSceneTimeDusk" type="button" class="m-scene-atmo-btn" data-st="dusk">黃昏</button>
+          <button id="mSceneTimeNight" type="button" class="m-scene-atmo-btn" data-st="night">夜間</button>
+          <button id="mSceneSnowBtn" type="button" class="m-scene-atmo-btn" aria-pressed="false">降雪</button>
+        </div>
+        <div id="mSceneCardsRow" class="no-scrollbar" role="list" aria-label="6 大主題場景"></div>
+      </div>
+
       <!-- TAB 1: Objects / Buildings -->
       <div id="buildingTabBody" class="flex-1 min-h-0 flex flex-col overflow-hidden">
         <!-- Mobile Portrait Inline Tools Row (matching Track slope row height/position) -->
@@ -3952,6 +4631,27 @@
 
       <!-- TAB 2: Tracks (KATO/TOMIX Double-Track Modular Builder) -->
       <div id="trackTabBody" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
+        <!-- Portrait Proposal B Track Sub-Bar (Build vs Routes segmented toggle + compact slope/undo/station) -->
+        <div id="mTrackSubBar" class="mobile-only-ui no-scrollbar">
+          <div class="m-track-subseg" role="tablist" aria-label="軌道模式">
+            <button id="mTrackModeBuild" type="button" role="tab" aria-selected="true" class="m-track-subseg-btn is-active">拼裝</button>
+            <button id="mTrackModeRoutes" type="button" role="tab" aria-selected="false" class="m-track-subseg-btn">路線</button>
+          </div>
+          <div id="mTrackBuildCtrls" class="m-track-build-ctrls">
+            <span id="mTrackLevelChip">0F</span>
+            <button id="mSlopeChip0" type="button" class="m-slope-chip" data-slope="0">平</button>
+            <button id="mSlopeChip1" type="button" class="m-slope-chip" data-slope="1">+1</button>
+            <button id="mSlopeChipM1" type="button" class="m-slope-chip" data-slope="-1">-1</button>
+            <button id="mTrackUndoChip" type="button" aria-label="拆除尾段" title="拆尾">↶</button>
+            <button id="mTrackStaChip" type="button" aria-label="移動車站">車站</button>
+          </div>
+          <div id="mTrackRoutesHint" class="m-track-routes-hint">
+            <span class="m-routes-hint-txt">5 組路線</span>
+            <button id="mTrackStaChip2" type="button" aria-label="移動車站位置">車站位置</button>
+          </div>
+        </div>
+        <div id="mTrackRoutesRow" class="mobile-only-ui no-scrollbar" role="list" aria-label="預設軌道藍圖"></div>
+
         <!-- Mobile Unified Smart Track Guidance Bar (Layer 2) -->
         <div id="mTrackSmartBar" class="mobile-only-ui is-closed">
           <span id="mTrackSmartText">✓ 環狀已閉合 --m</span>
@@ -4039,6 +4739,26 @@
           <button id="btnTrackPresetFigure8" type="button" class="track-preset-btn col-span-2 text-[11px] py-1 px-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors whitespace-nowrap font-medium">立體交叉 8字 (0F–4F)</button>
         </div>
       </div>
+
+      <!-- Portrait Floating Game Dock (Proposal B) -->
+      <nav id="mGameDock" class="mobile-only-ui" role="tablist" aria-label="拼圖工具列">
+        <button id="mDockScenes" type="button" role="tab" data-dock="scenes" class="m-dock-btn" aria-selected="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+          <span>場景</span>
+        </button>
+        <button id="mDockTracks" type="button" role="tab" data-dock="tracks" class="m-dock-btn" aria-selected="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v20M17 2v20M7 6h10M7 10h10M7 14h10M7 18h10"/></svg>
+          <span>軌道</span>
+        </button>
+        <button id="mDockBuildings" type="button" role="tab" data-dock="buildings" class="m-dock-btn is-active" aria-selected="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-4h6v4"/></svg>
+          <span>建築</span>
+        </button>
+        <button id="mDockErase" type="button" role="tab" data-dock="erase" class="m-dock-btn" aria-selected="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          <span>拆除</span>
+        </button>
+      </nav>
     </aside>
 
     <!-- Floating Train Garage / Fleet Assignment Drawer -->
@@ -4489,13 +5209,17 @@
   <!-- =====================================================================
        Phase 3: Mobile-Native Builder Overlays, Station D-Pad, Preview Bubble & Onboarding
        ===================================================================== -->
-  <!-- 1. Mobile Builder Top Edit Bar (52px tall) -->
+  <!-- 1. Mobile Builder Top Edit Bar (48–52px tall, Proposal B glass capsule) -->
   <div id="mobileEditBar" class="mobile-only-ui" role="toolbar" aria-label="手機拼圖編輯列">
     <button id="mEditBtnView" type="button" class="is-bp" aria-label="切換藍圖或 3D 視角">
       <span id="mEditViewIcon" class="inline-flex items-center justify-center" aria-hidden="true"><svg class="inline-block align-[-2px] shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span>
       <span id="mEditViewLabel">藍圖</span>
     </button>
-    <div id="mEditStatusPill" role="status" aria-live="polite">0 件</div>
+    <button id="mEditSceneBtn" type="button" aria-label="切換預設場景">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+      <span id="mEditSceneLabel">經典街景</span>
+      <span class="m-edit-scene-caret" aria-hidden="true">▾</span>
+    </button>
     <button id="mEditBtnDone" type="button" aria-label="完成拼圖"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 完成</button>
     <button id="mEditBtnMore" type="button" aria-label="更多選項" aria-haspopup="menu" aria-expanded="false">⋯</button>
   </div>
@@ -4503,21 +5227,23 @@
   <!-- Overflow Menu Popover -->
   <div id="mEditOverflowBackdrop" class="mobile-only-ui" aria-hidden="true"></div>
   <div id="mEditOverflowMenu" class="mobile-only-ui" role="menu" aria-label="拼圖更多選項">
-    <div class="m-ov-label">環境與光影</div>
-    <div class="m-ov-env-row">
-      <button id="mOvBtnTimeDay" type="button" class="m-ov-btn m-ov-time-btn" data-ovtime="day"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> 日</button>
-      <button id="mOvBtnTimeDusk" type="button" class="m-ov-btn m-ov-time-btn" data-ovtime="dusk"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 18a4 4 0 0 0-8 0"/></svg> 昏</button>
-      <button id="mOvBtnTimeNight" type="button" class="m-ov-btn m-ov-time-btn" data-ovtime="night"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg> 夜</button>
-      <button id="mOvSnowBtn" type="button" class="m-ov-btn" aria-pressed="false"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/></svg> 雪</button>
-    </div>
-    <div class="m-ov-label">場景預設與視角</div>
-    <div class="m-ov-grid-2">
-      <button id="mOvPresetDefault" type="button" data-scene-preset="default" class="m-ov-btn">經典街景</button>
-      <button id="mOvPresetNature" type="button" data-scene-preset="nature_scenic" class="m-ov-btn">山岳溪谷</button>
-      <button id="mOvPresetMetropolis" type="button" data-scene-preset="metropolis" class="m-ov-btn">繁華都市</button>
-      <button id="mOvPresetCoastal" type="button" data-scene-preset="coastal_bay" class="m-ov-btn">海濱鐵道</button>
-      <button id="mOvPresetKyoto" type="button" data-scene-preset="kyoto_heritage" class="m-ov-btn">古都竹林</button>
-      <button id="mOvPresetSnowOnsen" type="button" data-scene-preset="snow_onsen" class="m-ov-btn">雪國秘境</button>
+    <div id="mOvSceneSection">
+      <div class="m-ov-label">環境與光影</div>
+      <div class="m-ov-env-row">
+        <button id="mOvBtnTimeDay" type="button" class="m-ov-btn m-ov-time-btn" data-ovtime="day"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> 日</button>
+        <button id="mOvBtnTimeDusk" type="button" class="m-ov-btn m-ov-time-btn" data-ovtime="dusk"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 18a4 4 0 0 0-8 0"/></svg> 昏</button>
+        <button id="mOvBtnTimeNight" type="button" class="m-ov-btn m-ov-time-btn" data-ovtime="night"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg> 夜</button>
+        <button id="mOvSnowBtn" type="button" class="m-ov-btn" aria-pressed="false"><svg class="inline-block align-[-2px] shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/></svg> 雪</button>
+      </div>
+      <div class="m-ov-label" style="margin-top:8px;">場景預設與視角</div>
+      <div class="m-ov-grid-2">
+        <button id="mOvPresetDefault" type="button" data-scene-preset="default" class="m-ov-btn">經典街景</button>
+        <button id="mOvPresetNature" type="button" data-scene-preset="nature_scenic" class="m-ov-btn">山岳溪谷</button>
+        <button id="mOvPresetMetropolis" type="button" data-scene-preset="metropolis" class="m-ov-btn">繁華都市</button>
+        <button id="mOvPresetCoastal" type="button" data-scene-preset="coastal_bay" class="m-ov-btn">海濱鐵道</button>
+        <button id="mOvPresetKyoto" type="button" data-scene-preset="kyoto_heritage" class="m-ov-btn">古都竹林</button>
+        <button id="mOvPresetSnowOnsen" type="button" data-scene-preset="snow_onsen" class="m-ov-btn">雪國秘境</button>
+      </div>
     </div>
     <button id="mOvResetCam" type="button" class="m-ov-btn">↺ 重置鏡頭</button>
     <button id="mOvHelpBtn" type="button" class="m-ov-btn">? 操作說明</button>
@@ -4597,6 +5323,18 @@
     <button id="mPreviewCancel" type="button" aria-label="取消預覽"><svg class="inline-block align-middle shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
 
+  <!-- 5b. Direct Manipulation Floating Action Bubble (Proposal B) -->
+  <div id="mObjectActionBubble" class="mobile-only-ui" role="dialog" aria-label="編輯已放置建築">
+    <span id="mObjActName">物件</span>
+    <button id="mObjActRotate" type="button" aria-label="旋轉 90 度">↻ 旋轉</button>
+    <button id="mObjActMove" type="button" aria-label="移動建築">✋ 移動</button>
+    <button id="mObjActDelete" type="button" aria-label="拆除建築">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/></svg>
+      <span>刪除</span>
+    </button>
+    <button id="mObjActClose" type="button" aria-label="取消選取">✕</button>
+  </div>
+
   <!-- 6. First-Time Touch Onboarding Toast -->
   <div id="mOnboardToast" class="mobile-only-ui" role="status" aria-live="polite">
     <span id="mOnboardText">單指旋轉 · 雙指縮放平移 · 雙擊聚焦</span>
@@ -4659,8 +5397,8 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
           </span>
           <div class="welcome-copy">
-            <h3>預設場景與軌道拼圖</h3>
-            <p>6 大主題場景位於「場景」與拼圖頁右上角 ⋯ 內；「軌道」分頁的「車站」按鈕裡可一鍵切換 5 組預設路線（含立體交叉 8 字）。</p>
+            <h3>預設場景與自由拼圖</h3>
+            <p>點擊拼圖底部的「場景」或「軌道 → 路線」即可一鍵切換 6 大主題場景與 5 組預設路線（含立體交叉 8 字）；點選地圖上的建築還能直接旋轉、移動或拆除。</p>
           </div>
         </div>
       </div>
@@ -14359,8 +15097,37 @@
       }
 
       function rebuildHoverOverlay() {
-        if (!state.editMode || !builder.hover) {
+        const selMod = (typeof getSelectedPlacedModule === "function") ? getSelectedPlacedModule() : null;
+        if (!state.editMode || (!builder.hover && !selMod)) {
           clearHoverOverlay();
+          return;
+        }
+        const pushPadRect = (x0, z0, x1, z1, fillCol) => {
+          const y = 0.052, bw = 0.065;
+          padBuilder.pushQuadUV(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, fillCol, MAT_MATTE, UV_WHITE);
+          const yr = 0.060, br = [1.0, 1.0, 1.0];
+          padBuilder.pushQuadUV(x0, yr, z0 + bw, x1, yr, z0 + bw, x1, yr, z0, x0, yr, z0, br, MAT_MATTE, UV_WHITE);
+          padBuilder.pushQuadUV(x0, yr, z1, x1, yr, z1, x1, yr, z1 - bw, x0, yr, z1 - bw, br, MAT_MATTE, UV_WHITE);
+          padBuilder.pushQuadUV(x0, yr, z1 - bw, x0 + bw, yr, z1 - bw, x0 + bw, yr, z0 + bw, x0, yr, z0 + bw, br, MAT_MATTE, UV_WHITE);
+          padBuilder.pushQuadUV(x1 - bw, yr, z1 - bw, x1, yr, z1 - bw, x1, yr, z0 + bw, x1 - bw, yr, z0 + bw, br, MAT_MATTE, UV_WHITE);
+        };
+        if (selMod && !builder.movingItem) {
+          const selKey = `SEL|${selMod.id}|${selMod.gx}|${selMod.gz}|${selMod.rot}|${placedModules.length}`;
+          if (selKey !== builder.lastOverlayKey) {
+            builder.lastOverlayKey = selKey;
+            padBuilder.reset();
+            ghostBuilder.reset();
+            const { w, d } = getEffectiveSize(selMod.type, selMod.rot);
+            builder.padTint = [0.98, 0.74, 0.18, 0.50];
+            pushPadRect(selMod.gx, selMod.gz, selMod.gx + w, selMod.gz + d, [1.0, 0.78, 0.22]);
+            const pVerts = padBuilder.getSlice();
+            padVertexCount = pVerts.length / FLOATS_PER_VERTEX;
+            if (padVertexCount > 0) {
+              gl.bindBuffer(gl.ARRAY_BUFFER, padVBO);
+              gl.bufferData(gl.ARRAY_BUFFER, pVerts, gl.DYNAMIC_DRAW);
+            }
+            ghostVertexCount = 0;
+          }
           return;
         }
         const { gx, gz, hitModule } = builder.hover;
@@ -14380,16 +15147,6 @@
 
         padBuilder.reset();
         ghostBuilder.reset();
-
-        const pushPadRect = (x0, z0, x1, z1, fillCol) => {
-          const y = 0.052, bw = 0.065;
-          padBuilder.pushQuadUV(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, fillCol, MAT_MATTE, UV_WHITE);
-          const yr = 0.060, br = [1.0, 1.0, 1.0];
-          padBuilder.pushQuadUV(x0, yr, z0 + bw, x1, yr, z0 + bw, x1, yr, z0, x0, yr, z0, br, MAT_MATTE, UV_WHITE);
-          padBuilder.pushQuadUV(x0, yr, z1, x1, yr, z1, x1, yr, z1 - bw, x0, yr, z1 - bw, br, MAT_MATTE, UV_WHITE);
-          padBuilder.pushQuadUV(x0, yr, z1 - bw, x0 + bw, yr, z1 - bw, x0 + bw, yr, z0 + bw, x0, yr, z0 + bw, br, MAT_MATTE, UV_WHITE);
-          padBuilder.pushQuadUV(x1 - bw, yr, z1 - bw, x1, yr, z1 - bw, x1, yr, z0 + bw, x1 - bw, yr, z0 + bw, br, MAT_MATTE, UV_WHITE);
-        };
 
         if (builder.tool === "place" || (builder.tool === "move" && builder.movingItem)) {
           const def = MODULE_DEFS[activeType];
@@ -15203,6 +15960,18 @@
         if (!builder.hover) return;
 
         if (builder.tool === "place") {
+          const isMobilePortraitTap = typeof isMobileNativeUI === 'function' && isMobileNativeUI() && !isMobileLandscape();
+          if (isMobilePortraitTap && !isDragPaintablePlace() && typeof selectPlacedModuleForAction === 'function') {
+            const tapHit = raycastPlacedModule(screenToRay(e.clientX, e.clientY));
+            if (tapHit) {
+              selectPlacedModuleForAction(tapHit);
+              return;
+            }
+            if (typeof phase3State !== 'undefined' && phase3State.selectedModId != null) {
+              clearSelectedModule();
+              return;
+            }
+          }
           const isTouchNonPaint = e.pointerType === 'touch'
             && !isDragPaintablePlace()
             && typeof isInstantPlaceEnabled === 'function'
@@ -15275,10 +16044,16 @@
               rebuildModuleMesh();
               saveLayoutToStorage();
               playPlaceSnap(false);
+              if (typeof phase3State !== 'undefined' && phase3State.returnToPlaceAfterMove) {
+                phase3State.returnToPlaceAfterMove = false;
+                builder.tool = "place";
+                syncBuilderUI();
+              }
               builder.lastOverlayKey = "";
               updateHoverFromClient(e.clientX, e.clientY);
             } else {
               setBuilderStatus("無法放置：" + check.reason, true);
+              if (isMobileNativeUI()) showSceneToast("無法放置：" + check.reason);
             }
           }
         } else if (builder.tool === "delete") {
@@ -15819,11 +16594,15 @@
           el.classList.toggle('is-active', act);
           el.setAttribute('aria-pressed', String(act));
         });
+        const curPreset = SCENE_PRESET_MAP[state.activeScenePreset] || SCENE_PRESETS[0];
+        const sLbl = document.getElementById('mEditSceneLabel');
+        if (sLbl && curPreset) sLbl.textContent = curPreset.name;
       }
       function applyScenePreset(presetId) {
         const preset = SCENE_PRESET_MAP[presetId];
         if (!preset) return;
         if (builder.movingItem) restoreMovingItem();
+        if (typeof clearSelectedModule === 'function') clearSelectedModule();
         pushUndo();
         currentTerrainStyle = preset.terrainStyle || 'classic';
         state.terrainStyle = currentTerrainStyle;
@@ -16419,7 +17198,10 @@
         const tableSpan = 37.6;
         const panelVisible = state.editMode && builderPanel && !builderPanel.classList.contains("hidden");
         if (isMobile) {
-          const topBar = document.getElementById("topRightControls");
+          const editBar = document.getElementById("mobileEditBar");
+          const topBar = (editBar && editBar.getBoundingClientRect().height > 0)
+            ? editBar
+            : document.getElementById("topRightControls");
           const topPad = topBar ? Math.max(8, topBar.getBoundingClientRect().bottom - cRect.top + 8) : 8;
           const bottomPad = panelVisible
             ? Math.max(0, cRect.bottom - builderPanel.getBoundingClientRect().top) + 8
@@ -16487,47 +17269,142 @@
         }
       }
 
+      function moduleIconSvg(id) {
+        const vb = 'width="44" height="44" viewBox="0 0 44 44" class="mod-tile-svg shrink-0" aria-hidden="true"';
+        switch (id) {
+          case 'sakura_tree':
+            return `<svg ${vb}><ellipse cx="22" cy="37" rx="12" ry="3.5" fill="rgba(74,107,62,0.28)"/><rect x="19.5" y="25" width="5" height="12" rx="1.6" fill="#7c5035"/><circle cx="15" cy="21" r="7.5" fill="#f9a8d4"/><circle cx="29" cy="21" r="7.2" fill="#f472b6"/><circle cx="22" cy="14" r="9.2" fill="#fbcfe8"/><circle cx="19" cy="12" r="4" fill="#fdf2f8" opacity="0.85"/><circle cx="27" cy="18" r="3" fill="#fce7f3" opacity="0.75"/></svg>`;
+          case 'green_tree':
+            return `<svg ${vb}><ellipse cx="22" cy="37" rx="11.5" ry="3.5" fill="rgba(53,88,43,0.28)"/><rect x="19.5" y="25" width="5" height="12" rx="1.6" fill="#6b442a"/><circle cx="14.5" cy="22" r="7.2" fill="#3f7d41"/><circle cx="29.5" cy="22" r="7" fill="#2f6632"/><circle cx="22" cy="14.5" r="9.2" fill="#4f9950"/><circle cx="18.5" cy="12.5" r="3.8" fill="#74be6e" opacity="0.8"/></svg>`;
+          case 'pocket_park':
+            return `<svg ${vb}><rect x="4" y="26" width="36" height="12" rx="4" fill="#86b96c" stroke="#5b8744" stroke-width="1"/><path d="M10 38 L20 26 L26 26 L34 38 Z" fill="#dfd5bf" opacity="0.88"/><rect x="11" y="19" width="4" height="10" rx="1" fill="#6b442a"/><circle cx="13" cy="15" r="7" fill="#4f9950"/><circle cx="11.5" cy="13.5" r="2.5" fill="#7bc674" opacity="0.8"/><rect x="24" y="28" width="10" height="2.4" rx="0.8" fill="#925b31"/><rect x="25" y="30.4" width="1.6" height="3" fill="#4b5563"/><rect x="31.4" y="30.4" width="1.6" height="3" fill="#4b5563"/></svg>`;
+          case 'bamboo_grove':
+            return `<svg ${vb}><ellipse cx="22" cy="37" rx="13" ry="3.2" fill="rgba(53,88,43,0.25)"/><rect x="12" y="10" width="3.2" height="27" rx="1.4" fill="#4d8b3a"/><rect x="20.5" y="7" width="3.6" height="30" rx="1.4" fill="#5da346"/><rect x="29" y="12" width="3.2" height="25" rx="1.4" fill="#3f7830"/><path d="M12 18 H15.2 M12 27 H15.2 M20.5 16 H24.1 M20.5 25 H24.1 M29 21 H32.2" stroke="#9ad176" stroke-width="1"/><path d="M13 13 C8 10 6 11 9 14 M22 9 C27 6 30 8 26 11 M30 14 C35 11 37 13 33 16 M21 18 C15 16 14 19 18 20" stroke="#4f9946" stroke-width="2.1" stroke-linecap="round" fill="none"/></svg>`;
+          case 'shrine_torii':
+            return `<svg ${vb}><rect x="12" y="33" width="20" height="6" rx="2" fill="#d6cfc0"/><rect x="11" y="14" width="3.6" height="22" fill="#b91c1c"/><rect x="29.4" y="14" width="3.6" height="22" fill="#b91c1c"/><rect x="8.5" y="17.5" width="27" height="3.2" rx="0.8" fill="#dc2626"/><path d="M5.5 11.5 Q22 15.2 38.5 11.5 L37.5 14.8 Q22 17.8 6.5 14.8 Z" fill="#dc2626"/><path d="M4.5 10.5 Q22 14 39.5 10.5 L38.8 12.2 Q22 15.4 5.2 12.2 Z" fill="#1f2937"/><rect x="20.2" y="14.5" width="3.6" height="4.8" rx="0.5" fill="#1f2937" stroke="#f59e0b" stroke-width="0.6"/></svg>`;
+          case 'mountain_tunnel':
+            return `<svg ${vb}><path d="M2 36 Q10 11 22 11 Q34 11 42 36 Z" fill="#4d7f46"/><path d="M6 36 Q12 18 22 17 Q32 18 38 36 Z" fill="#649456"/><path d="M12 36 V25 Q22 16 32 25 V36 Z" fill="#9ca3af" stroke="#6b7280" stroke-width="1"/><path d="M15 36 V27 Q22 20.5 29 27 V36 Z" fill="#1f2937"/><path d="M17.5 36 L19.5 30 M26.5 36 L24.5 30" stroke="#cbd5e1" stroke-width="1.3"/><line x1="17" y1="33.5" x2="27" y2="33.5" stroke="#94a3b8" stroke-width="1"/></svg>`;
+          case 'water_1x1':
+            return `<svg ${vb}><rect x="7" y="10" width="30" height="24" rx="5" fill="#38bdf8" stroke="#0284c7" stroke-width="1.4"/><rect x="10" y="13" width="24" height="18" rx="3" fill="#0ea5e9" opacity="0.35"/><path d="M12 20 Q16 17 20 20 T28 20" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M16 26 Q20 23 24 26 T32 26" stroke="#bae6fd" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
+          case 'water_2x2':
+            return `<svg ${vb}><rect x="4" y="9" width="36" height="26" rx="6" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.4"/><rect x="8" y="13" width="28" height="18" rx="4" fill="#38bdf8" opacity="0.55"/><path d="M9 19 Q14 16 19 19 T29 19 T35 19" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M11 26 Q16 23 21 26 T31 26" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle cx="15" cy="14" r="1.4" fill="#e0f2fe" opacity="0.7"/></svg>`;
+          case 'water_3x2':
+            return `<svg ${vb}><rect x="2" y="11" width="40" height="22" rx="5" fill="#0284c7" stroke="#075985" stroke-width="1.2"/><rect x="5" y="14" width="34" height="16" rx="3.5" fill="#38bdf8" opacity="0.55"/><path d="M6 19 Q11 16.5 16 19 T26 19 T36 19" stroke="#f0f9ff" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M9 26 Q14 23.5 19 26 T29 26 T38 26" stroke="#bae6fd" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>`;
+          case 'fountain_plaza':
+            return `<svg ${vb}><rect x="5" y="12" width="34" height="24" rx="5" fill="#e5dfd3" stroke="#b6ad9b" stroke-width="1.2"/><ellipse cx="22" cy="25" rx="11.5" ry="7.2" fill="#9ca3af"/><ellipse cx="22" cy="24.5" rx="9.5" ry="5.5" fill="#38bdf8"/><rect x="20.4" y="17.5" width="3.2" height="7" fill="#cbd5e1"/><path d="M22 17 C18 12 15 16 15.5 22 M22 17 C26 12 29 16 28.5 22" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="22" cy="13.5" r="2.2" fill="#f0f9ff"/></svg>`;
+          case 'road':
+            return `<svg ${vb}><rect x="3" y="12" width="38" height="20" rx="3" fill="#4b5563"/><rect x="3" y="12" width="38" height="2.6" fill="#d1d5db"/><rect x="3" y="29.4" width="38" height="2.6" fill="#d1d5db"/><line x1="7" y1="22" x2="14" y2="22" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/><line x1="19" y1="22" x2="26" y2="22" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/><line x1="31" y1="22" x2="37" y2="22" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/></svg>`;
+          case 'parking':
+            return `<svg ${vb}><rect x="4" y="10" width="36" height="26" rx="4" fill="#525b66" stroke="#374151" stroke-width="1"/><path d="M13 13 V23 M22 13 V23 M31 13 V23 M10 13 H34" stroke="#f8fafc" stroke-width="1.3" opacity="0.9"/><rect x="13" y="25" width="11" height="8" rx="2" fill="#2563eb"/><text x="18.5" y="31.5" text-anchor="middle" fill="#fff" font-size="6.8" font-weight="800" font-family="sans-serif">P</text><rect x="27" y="26" width="8" height="6.5" rx="1.6" fill="#ef4444"/><rect x="28.5" y="27" width="5" height="2.4" rx="0.6" fill="#dbeafe"/></svg>`;
+          case 'vending_plaza':
+            return `<svg ${vb}><rect x="4" y="28" width="36" height="9" rx="3" fill="#d6d3d1"/><rect x="8" y="11" width="11" height="20" rx="1.5" fill="#dc2626"/><rect x="10" y="13.5" width="7" height="7" rx="0.8" fill="#fef2f2"/><rect x="10" y="22.5" width="7" height="2.5" rx="0.5" fill="#1f2937"/><rect x="21" y="11" width="11" height="20" rx="1.5" fill="#0284c7"/><rect x="23" y="13.5" width="7" height="7" rx="0.8" fill="#e0f2fe"/><rect x="23" y="22.5" width="7" height="2.5" rx="0.5" fill="#0f172a"/><line x1="36" y1="8" x2="36" y2="30" stroke="#475569" stroke-width="1.8"/><circle cx="36" cy="8.5" r="2.8" fill="#fef08a"/></svg>`;
+          case 'koban_box':
+            return `<svg ${vb}><rect x="8" y="14" width="28" height="22" rx="1.8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/><rect x="6" y="11" width="32" height="4.2" rx="1" fill="#334155"/><circle cx="22" cy="8.5" r="3.4" fill="#ef4444" stroke="#991b1b" stroke-width="0.9"/><rect x="11" y="19" width="10" height="8" rx="1" fill="#93c5fd"/><rect x="24" y="22" width="8" height="14" rx="1" fill="#cbd5e1"/><polygon points="22,15.5 23.2,17.8 25.5,18 23.8,19.4 24.3,21.5 22,20.3 19.7,21.5 20.2,19.4 18.5,18 20.8,17.8" fill="#f59e0b"/></svg>`;
+          case 'gas_station':
+            return `<svg ${vb}><rect x="4" y="31" width="36" height="6" rx="1.5" fill="#94a3b8"/><rect x="5" y="10" width="34" height="6.8" rx="1.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><rect x="5" y="12" width="34" height="2.8" fill="#dc2626"/><rect x="10" y="16.8" width="2.4" height="14.2" fill="#cbd5e1"/><rect x="31.6" y="16.8" width="2.4" height="14.2" fill="#cbd5e1"/><rect x="15.5" y="23" width="5" height="8.5" rx="0.8" fill="#ef4444"/><rect x="23.5" y="23" width="5" height="8.5" rx="0.8" fill="#f59e0b"/><rect x="16.5" y="24.2" width="3" height="2.6" fill="#fef9c3"/><rect x="24.5" y="24.2" width="3" height="2.6" fill="#fef9c3"/></svg>`;
+          case 'cafe_shop':
+            return `<svg ${vb}><rect x="7" y="12" width="30" height="25" rx="1.5" fill="#f5ead6" stroke="#b08968" stroke-width="1.2"/><rect x="6" y="9" width="32" height="4.5" rx="1" fill="#6f4e37"/><path d="M6 19 H38 L36 23.5 H8 Z" fill="#8b5e3c"/><path d="M10 19 L9.2 23.5 H13.5 L14 19 Z M18 19 L17.6 23.5 H22 L22 19 Z M26 19 L26 23.5 H30.4 L30 19 Z M34 19 L34.6 23.5 H36 L38 19 Z" fill="#fef3c7"/><rect x="11" y="26" width="12" height="8" rx="1" fill="#92400e"/><rect x="12.2" y="27.2" width="9.6" height="5.6" fill="#fde68a"/><rect x="26" y="26" width="7" height="11" rx="0.8" fill="#5c3d2e"/></svg>`;
+          case 'jp_house':
+            return `<svg ${vb}><rect x="9" y="21" width="26" height="16" rx="1" fill="#f4efe3" stroke="#9ca3af" stroke-width="1"/><polygon points="22,8 5,22 39,22" fill="#475569" stroke="#334155" stroke-width="1" stroke-linejoin="round"/><rect x="13" y="25" width="7" height="6.5" rx="0.6" fill="#fef08a" stroke="#64748b" stroke-width="0.9"/><rect x="24" y="25.5" width="7" height="11.5" rx="0.6" fill="#7c5035"/><rect x="11" y="13" width="4" height="5" fill="#64748b"/></svg>`;
+          case 'izakaya':
+            return `<svg ${vb}><rect x="7" y="13" width="30" height="24" rx="1.2" fill="#6b442a"/><polygon points="5,14 22,8 39,14" fill="#334155"/><rect x="10" y="17" width="24" height="4.8" fill="#7f1d1d"/><line x1="18" y1="17" x2="18" y2="21.8" stroke="#fca5a5" stroke-width="0.9"/><line x1="26" y1="17" x2="26" y2="21.8" stroke="#fca5a5" stroke-width="0.9"/><ellipse cx="10.5" cy="24.5" rx="2.6" ry="3.6" fill="#ef4444"/><ellipse cx="33.5" cy="24.5" rx="2.6" ry="3.6" fill="#ef4444"/><rect x="14" y="24" width="16" height="13" rx="0.8" fill="#fde68a" stroke="#451a03" stroke-width="1"/></svg>`;
+          case 'ramen_shop':
+            return `<svg ${vb}><rect x="6" y="12" width="32" height="25" rx="1.5" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><rect x="5" y="9" width="34" height="5" rx="1" fill="#b91c1c"/><rect x="8" y="15" width="28" height="6.2" fill="#dc2626"/><line x1="15" y1="15" x2="15" y2="21.2" stroke="#fef2f2" stroke-width="1"/><line x1="22" y1="15" x2="22" y2="21.2" stroke="#fef2f2" stroke-width="1"/><line x1="29" y1="15" x2="29" y2="21.2" stroke="#fef2f2" stroke-width="1"/><path d="M16 29 A6 4.5 0 0 0 28 29 Z" fill="#991b1b"/><ellipse cx="22" cy="29" rx="6" ry="1.8" fill="#fde68a"/><path d="M19 25 Q20 23.5 19.5 22.5 M22.5 25 Q23.5 23.5 23 22.5 M25.5 25 Q26.5 23.5 26 22.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>`;
+          case 'conbini':
+            return `<svg ${vb}><rect x="5" y="13" width="34" height="24" rx="1.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.1"/><rect x="5" y="13" width="34" height="3.2" fill="#16a34a"/><rect x="5" y="16.2" width="34" height="2.4" fill="#f97316"/><rect x="5" y="18.6" width="34" height="2.2" fill="#0284c7"/><rect x="8" y="23.5" width="12" height="10" rx="0.8" fill="#bae6fd" stroke="#64748b" stroke-width="0.8"/><rect x="22" y="23.5" width="9" height="13.5" rx="0.8" fill="#e0f2fe" stroke="#64748b" stroke-width="0.8"/><rect x="33" y="23.5" width="4" height="10" rx="0.6" fill="#bae6fd"/></svg>`;
+          case 'office_3f':
+            return `<svg ${vb}><rect x="9" y="8" width="26" height="30" rx="1.5" fill="#cbd5e1" stroke="#64748b" stroke-width="1.1"/><rect x="11" y="6" width="22" height="2.5" rx="0.6" fill="#64748b"/><g fill="#38bdf8" opacity="0.88"><rect x="12.5" y="12" width="5" height="4.5" rx="0.5"/><rect x="19.5" y="12" width="5" height="4.5" rx="0.5"/><rect x="26.5" y="12" width="5" height="4.5" rx="0.5"/><rect x="12.5" y="19" width="5" height="4.5" rx="0.5"/><rect x="19.5" y="19" width="5" height="4.5" rx="0.5"/><rect x="26.5" y="19" width="5" height="4.5" rx="0.5"/><rect x="12.5" y="26" width="5" height="4.5" rx="0.5"/><rect x="26.5" y="26" width="5" height="4.5" rx="0.5"/></g><rect x="19.5" y="29" width="5" height="9" rx="0.5" fill="#334155"/></svg>`;
+          case 'commercial_5f':
+            return `<svg ${vb}><rect x="8" y="6" width="28" height="32" rx="1.5" fill="#e7e5e4" stroke="#78716c" stroke-width="1.1"/><rect x="10" y="9" width="24" height="4.5" rx="0.8" fill="#5C1420"/><g fill="#60a5fa"><rect x="11.5" y="16" width="5" height="3.2" rx="0.4"/><rect x="19.5" y="16" width="5" height="3.2" rx="0.4"/><rect x="27.5" y="16" width="5" height="3.2" rx="0.4"/><rect x="11.5" y="21.2" width="5" height="3.2" rx="0.4"/><rect x="19.5" y="21.2" width="5" height="3.2" rx="0.4"/><rect x="27.5" y="21.2" width="5" height="3.2" rx="0.4"/><rect x="11.5" y="26.4" width="5" height="3.2" rx="0.4"/><rect x="19.5" y="26.4" width="5" height="3.2" rx="0.4"/><rect x="27.5" y="26.4" width="5" height="3.2" rx="0.4"/></g><rect x="11" y="32" width="22" height="6" fill="#fef08a" stroke="#78716c" stroke-width="0.7"/></svg>`;
+          case 'mansion_6f':
+            return `<svg ${vb}><rect x="9" y="5" width="26" height="33" rx="1.5" fill="#ede4d3" stroke="#9b8d79" stroke-width="1.1"/><path d="M9 11 H35 M9 16.5 H35 M9 22 H35 M9 27.5 H35 M9 33 H35" stroke="#a89882" stroke-width="1"/><g fill="#64748b"><rect x="12" y="7" width="4.5" height="3" rx="0.4"/><rect x="19.8" y="7" width="4.5" height="3" rx="0.4"/><rect x="27.5" y="7" width="4.5" height="3" rx="0.4"/><rect x="12" y="12.5" width="4.5" height="3" rx="0.4"/><rect x="19.8" y="12.5" width="4.5" height="3" rx="0.4"/><rect x="27.5" y="12.5" width="4.5" height="3" rx="0.4"/><rect x="12" y="18" width="4.5" height="3" rx="0.4"/><rect x="27.5" y="18" width="4.5" height="3" rx="0.4"/><rect x="12" y="23.5" width="4.5" height="3" rx="0.4"/><rect x="19.8" y="23.5" width="4.5" height="3" rx="0.4"/><rect x="27.5" y="23.5" width="4.5" height="3" rx="0.4"/></g><rect x="19.5" y="32" width="5" height="6" fill="#475569"/><rect x="19.8" y="18" width="4.5" height="3" rx="0.4" fill="#fde047"/></svg>`;
+          case 'tower_8f':
+            return `<svg ${vb}><rect x="12" y="4" width="20" height="34" rx="1.4" fill="#94a3b8" stroke="#475569" stroke-width="1.1"/><rect x="16" y="2" width="12" height="2.8" rx="0.6" fill="#475569"/><g fill="#dbeafe"><rect x="14.5" y="7" width="4" height="2.6"/><rect x="20" y="7" width="4" height="2.6"/><rect x="25.5" y="7" width="4" height="2.6"/><rect x="14.5" y="11.5" width="4" height="2.6"/><rect x="20" y="11.5" width="4" height="2.6"/><rect x="25.5" y="11.5" width="4" height="2.6"/><rect x="14.5" y="16" width="4" height="2.6"/><rect x="20" y="16" width="4" height="2.6"/><rect x="25.5" y="16" width="4" height="2.6"/><rect x="14.5" y="20.5" width="4" height="2.6"/><rect x="20" y="20.5" width="4" height="2.6"/><rect x="25.5" y="20.5" width="4" height="2.6"/><rect x="14.5" y="25" width="4" height="2.6"/><rect x="20" y="25" width="4" height="2.6"/><rect x="25.5" y="25" width="4" height="2.6"/><rect x="14.5" y="29.5" width="4" height="2.6"/><rect x="25.5" y="29.5" width="4" height="2.6"/></g><rect x="20" y="31" width="4" height="7" fill="#1e293b"/></svg>`;
+          case 'school_building':
+            return `<svg ${vb}><rect x="3" y="15" width="38" height="22" rx="1.2" fill="#f3ebd8" stroke="#9ca3af" stroke-width="1"/><rect x="2" y="12.5" width="40" height="3.2" rx="0.8" fill="#64748b"/><circle cx="22" cy="18.2" r="3" fill="#fff" stroke="#475569" stroke-width="0.9"/><path d="M22 18.2 V16.4 M22 18.2 L23.5 18.8" stroke="#1e293b" stroke-width="0.8" stroke-linecap="round"/><g fill="#93c5fd"><rect x="6" y="21.5" width="5" height="4"/><rect x="13" y="21.5" width="5" height="4"/><rect x="26" y="21.5" width="5" height="4"/><rect x="33" y="21.5" width="5" height="4"/><rect x="6" y="28" width="5" height="4"/><rect x="13" y="28" width="5" height="4"/><rect x="26" y="28" width="5" height="4"/><rect x="33" y="28" width="5" height="4"/></g><rect x="19.5" y="28" width="5" height="9" fill="#64748b"/></svg>`;
+          case 'glass_tower':
+            return `<svg ${vb}><rect x="12" y="4" width="20" height="34" rx="2" fill="#0284c7" stroke="#0369a1" stroke-width="1.1"/><polygon points="12,18 28,4 32,4 12,24" fill="#bae6fd" opacity="0.48"/><polygon points="12,30 32,11 32,16 12,35" fill="#7dd3fc" opacity="0.34"/><path d="M12 10 H32 M12 16 H32 M12 22 H32 M12 28 H32 M18.5 4 V38 M25.5 4 V38" stroke="#e0f2fe" stroke-width="0.65" opacity="0.72"/><line x1="22" y1="1.5" x2="22" y2="4" stroke="#475569" stroke-width="1.5"/></svg>`;
+          default: {
+            const sw = (typeof MODULE_DEFS !== 'undefined' && MODULE_DEFS[id]?.swatch) || '#94a3b8';
+            return `<svg ${vb}><rect x="9" y="11" width="26" height="24" rx="4" fill="${sw}" stroke="rgba(15,23,42,0.28)" stroke-width="1.2"/></svg>`;
+          }
+        }
+      }
+
+      function sceneCardSvg(presetId) {
+        const vb = 'viewBox="0 0 112 52" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" aria-hidden="true"';
+        switch (presetId) {
+          case 'default':
+            return `<svg ${vb}><rect width="112" height="52" fill="#7dd3fc"/><circle cx="92" cy="12" r="6" fill="#fef08a"/><path d="M0 31 Q26 17 56 27 T112 24 V52 H0 Z" fill="#86efac"/><rect x="10" y="21" width="12" height="14" rx="1" fill="#f8fafc"/><rect x="25" y="17" width="14" height="18" rx="1" fill="#ede4d3"/><rect x="42" y="23" width="11" height="12" rx="1" fill="#f59e0b"/><rect x="60" y="19" width="12" height="16" rx="1" fill="#cbd5e1"/><rect x="0" y="34" width="112" height="18" fill="#a3c97d"/><rect x="0" y="40" width="112" height="6" fill="#0ea5e9"/><path d="M0 36 H112" stroke="#5C1420" stroke-width="2.4"/><path d="M0 36 H112" stroke="#F2EAD7" stroke-width="1" stroke-dasharray="6 4"/></svg>`;
+          case 'nature_scenic':
+            return `<svg ${vb}><rect width="112" height="52" fill="#60a5fa"/><polygon points="0,36 28,8 56,36" fill="#2f6632"/><polygon points="34,36 68,6 106,36" fill="#3f7d41"/><polygon points="74,36 98,14 118,36" fill="#27542b"/><path d="M18 36 V28 Q26 22 34 28 V36 Z" fill="#6b7280"/><path d="M21 36 V30 Q26 26 31 30 V36 Z" fill="#1e293b"/><rect x="0" y="36" width="112" height="16" fill="#5e9e4c"/><path d="M0 44 C30 34 72 52 112 40 L112 46 C72 56 30 40 0 49 Z" fill="#0284c7"/><path d="M0 37 C34 32 70 43 112 36" stroke="#5C1420" stroke-width="2.4" fill="none"/></svg>`;
+          case 'metropolis':
+            return `<svg ${vb}><rect width="112" height="52" fill="#0f172a"/><circle cx="16" cy="9" r="1" fill="#f8fafc"/><circle cx="48" cy="7" r="1" fill="#e0f2fe"/><circle cx="88" cy="11" r="1.2" fill="#fef08a"/><rect x="6" y="16" width="14" height="36" fill="#1e293b"/><rect x="24" y="8" width="18" height="44" fill="#334155"/><rect x="46" y="18" width="15" height="34" fill="#1e3a5f"/><rect x="65" y="6" width="16" height="46" fill="#0f2942"/><rect x="85" y="14" width="20" height="38" fill="#334155"/><g fill="#fde047" opacity="0.85"><rect x="9" y="20" width="3" height="2"/><rect x="14" y="25" width="3" height="2"/><rect x="28" y="13" width="3" height="2"/><rect x="35" y="19" width="3" height="2"/><rect x="28" y="25" width="3" height="2"/><rect x="69" y="12" width="3" height="2"/><rect x="74" y="18" width="3" height="2"/><rect x="89" y="20" width="3" height="2"/><rect x="96" y="26" width="3" height="2"/></g><rect x="0" y="39" width="112" height="4" fill="#64748b"/><path d="M0 39 H112" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="7 5"/></svg>`;
+          case 'coastal_bay':
+            return `<svg ${vb}><rect width="112" height="34" fill="#38bdf8"/><circle cx="24" cy="12" r="5.5" fill="#fef08a"/><path d="M74 32 Q88 18 112 24 V34 H74 Z" fill="#65a30d"/><rect x="91" y="10" width="6" height="15" fill="#f8fafc"/><rect x="91" y="14" width="6" height="4" fill="#dc2626"/><polygon points="90,10 94,5 98,10" fill="#dc2626"/><rect x="0" y="30" width="112" height="16" fill="#0284c7"/><path d="M6 36 Q16 33 26 36 M40 39 Q50 36 60 39" stroke="#e0f2fe" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M0 43 Q40 38 112 45 V52 H0 Z" fill="#fcd34d"/><path d="M0 47 H112" stroke="#5C1420" stroke-width="2.2"/></svg>`;
+          case 'kyoto_heritage':
+            return `<svg ${vb}><rect width="112" height="52" fill="#f59e0b"/><rect width="112" height="30" fill="#fb7185" opacity="0.55"/><path d="M0 32 Q28 14 58 26 T112 22 V52 H0 Z" fill="#b45309"/><circle cx="20" cy="24" r="9" fill="#dc2626"/><circle cx="32" cy="28" r="7" fill="#ea580c"/><circle cx="90" cy="25" r="8" fill="#15803d"/><rect x="52" y="26" width="3" height="15" fill="#dc2626"/><rect x="66" y="26" width="3" height="15" fill="#dc2626"/><path d="M47 24 Q60.5 27 74 24" stroke="#b91c1c" stroke-width="3" fill="none"/><rect x="0" y="40" width="112" height="12" fill="#7c5c3e"/><path d="M0 44 H112" stroke="#5C1420" stroke-width="2.2"/></svg>`;
+          case 'snow_onsen':
+            return `<svg ${vb}><rect width="112" height="52" fill="#475569"/><circle cx="14" cy="10" r="1.4" fill="#fff"/><circle cx="34" cy="16" r="1.2" fill="#fff"/><circle cx="62" cy="8" r="1.6" fill="#fff"/><circle cx="88" cy="14" r="1.3" fill="#fff"/><circle cx="102" cy="22" r="1.1" fill="#fff"/><polygon points="0,36 28,9 58,36" fill="#64748b"/><polygon points="18,19 28,9 38,19 32,17 28,21 24,17" fill="#f8fafc"/><polygon points="44,36 78,7 112,36" fill="#475569"/><polygon points="65,18 78,7 91,18 84,16 78,20 72,16" fill="#f8fafc"/><rect x="0" y="34" width="112" height="18" fill="#e2e8f0"/><rect x="18" y="30" width="18" height="10" rx="1" fill="#7c5035"/><rect x="22" y="33" width="10" height="5" fill="#fde047"/><path d="M0 43 H112" stroke="#5C1420" stroke-width="2.3"/></svg>`;
+          default:
+            return `<svg ${vb}><rect width="112" height="52" fill="#cbd5e1"/></svg>`;
+        }
+      }
+
+      function trackPresetSvg(presetKey) {
+        const vb = 'width="76" height="42" viewBox="0 0 76 42" class="shrink-0" aria-hidden="true"';
+        const railBg = 'stroke="rgba(120,113,108,0.35)" stroke-width="6.5" fill="none" stroke-linejoin="round"';
+        const railFg = 'stroke="#5C1420" stroke-width="2.4" fill="none" stroke-linejoin="round"';
+        const sta = '<rect x="30" y="31.5" width="16" height="5" rx="1.6" fill="#F2EAD7" stroke="#5C1420" stroke-width="1.2"/>';
+        switch (presetKey) {
+          case 'CLASSIC_LOOP':
+            return `<svg ${vb}><rect x="11" y="9" width="54" height="25" rx="12" ${railBg}/><rect x="11" y="9" width="54" height="25" rx="12" ${railFg}/>${sta}</svg>`;
+          case 'DOUBLE_S_LOOP':
+            return `<svg ${vb}><path d="M18 34 H58 A10 10 0 0 0 68 24 V19 A9 9 0 0 0 58 10 C48 10 46 18 38 18 C30 18 28 10 18 10 A9 9 0 0 0 8 19 V24 A10 10 0 0 0 18 34 Z" ${railBg}/><path d="M18 34 H58 A10 10 0 0 0 68 24 V19 A9 9 0 0 0 58 10 C48 10 46 18 38 18 C30 18 28 10 18 10 A9 9 0 0 0 8 19 V24 A10 10 0 0 0 18 34 Z" ${railFg}/>${sta}</svg>`;
+          case 'STEPPED_HIGH_LOOP':
+            return `<svg ${vb}><rect x="11" y="9" width="54" height="25" rx="12" ${railBg}/><rect x="11" y="9" width="54" height="25" rx="12" ${railFg}/><path d="M22 9 H54" stroke="#0284c7" stroke-width="3.6" stroke-linecap="round"/><path d="M22 9 H54" stroke="#e0f2fe" stroke-width="1.2" stroke-dasharray="3 3"/>${sta}</svg>`;
+          case 'WIDE_SQUARE_LOOP':
+            return `<svg ${vb}><rect x="6" y="6" width="64" height="28" rx="6" ${railBg}/><rect x="6" y="6" width="64" height="28" rx="6" ${railFg}/>${sta}</svg>`;
+          case 'FIGURE8_OVERPASS':
+            return `<svg ${vb}><path d="M18 34 C6 34 6 8 22 8 C34 8 42 34 56 34 C70 34 70 8 54 8 C42 8 34 34 18 34 Z" ${railBg}/><path d="M18 34 C6 34 6 8 22 8 C34 8 42 34 56 34 C70 34 70 8 54 8 C42 8 34 34 18 34 Z" ${railFg}/><path d="M31 15 L45 27" stroke="#0284c7" stroke-width="4.2" stroke-linecap="round"/><path d="M31 15 L45 27" stroke="#f0f9ff" stroke-width="1.4" stroke-dasharray="3 3"/>${sta}</svg>`;
+          default:
+            return `<svg ${vb}><rect x="11" y="9" width="54" height="25" rx="12" ${railFg}/></svg>`;
+        }
+      }
+
       function renderPalette() {
         builderPalette.innerHTML = "";
         for (const id of MODULE_ORDER) {
           const def = MODULE_DEFS[id];
           if (builder.category !== "all" && def.category !== builder.category) continue;
           const active = builder.tool === "place" && builder.selectedType === id;
+          const isSingle = def.w === 1 && def.d === 1;
           const card = document.createElement("button");
           card.type = "button";
-          card.className = "text-left p-1.5 rounded border transition-colors flex flex-col gap-1";
+          card.dataset.moduleId = id;
+          card.className = "mod-tile-btn text-left p-1.5 rounded border transition-colors flex flex-col gap-1" + (active ? " is-active" : "");
           card.style.borderColor = active ? "#822333" : "var(--border)";
           card.style.background = active ? "rgba(92, 20, 32, 0.14)" : "transparent";
 
-          // Miniature footprint grid graphic (exact 8px for <=3x3; auto-scales down for 4x2 school_building)
-          const svgW = 27, svgH = 27, gap = 1.5;
-          const maxDim = Math.max(3, def.w, def.d);
-          const cellPx = (svgW - (maxDim - 1) * gap) / maxDim;
-          const ox = (svgW - (def.w * cellPx + (def.w - 1) * gap)) * 0.5;
-          const oy = (svgH - (def.d * cellPx + (def.d - 1) * gap)) * 0.5;
-          let rects = "";
-          for (let rz = 0; rz < def.d; rz++) {
-            for (let rx = 0; rx < def.w; rx++) {
-              const x = ox + rx * (cellPx + gap);
-              const y = oy + rz * (cellPx + gap);
-              rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellPx}" height="${cellPx}" rx="1.5" fill="${def.swatch}" stroke="rgba(0,0,0,0.28)" stroke-width="0.6"/>`;
-            }
-          }
           card.innerHTML = `
-            <div class="flex items-center justify-between gap-1">
-              <svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="shrink-0" aria-hidden="true">${rects}</svg>
-              <span class="text-[10px] font-mono px-1 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] leading-none">${def.w}×${def.d}</span>
+            <div class="mod-tile-top flex items-center justify-between gap-1 w-full">
+              <span class="mod-tile-icon flex items-center justify-center shrink-0">${moduleIconSvg(id)}</span>
+              <span class="mod-tile-size text-[10px] font-mono px-1 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] leading-none${isSingle ? " is-1x1" : ""}">${def.w}×${def.d}</span>
             </div>
-            <div class="min-w-0">
-              <div class="text-[11px] font-medium truncate leading-tight">${def.name}</div>
-              <div class="text-[10px] text-[var(--muted-foreground)] truncate leading-tight mt-0.5">${def.desc}</div>
+            <div class="mod-tile-meta min-w-0 w-full">
+              <div class="mod-tile-name text-[11px] font-medium truncate leading-tight">${def.name}</div>
+              <div class="mod-tile-desc text-[10px] text-[var(--muted-foreground)] truncate leading-tight mt-0.5">${def.desc}</div>
             </div>
           `;
           card.addEventListener("click", () => {
             if (builder.movingItem) restoreMovingItem();
+            if (typeof clearSelectedModule === "function") clearSelectedModule();
             builder.tool = "place";
             builder.selectedType = id;
             builder.lastOverlayKey = "";
+            if (typeof phase3State !== "undefined" && phase3State.dockTab === "erase" && typeof setMobileBuilderDockTab === "function") {
+              setMobileBuilderDockTab("buildings", { forceOpen: true });
+            }
             syncBuilderUI();
             rebuildHoverOverlay();
           });
@@ -16832,8 +17709,12 @@
 
       function setBuilderTab(tab) {
         if (builder.movingItem) restoreMovingItem();
+        if (typeof clearSelectedModule === "function") clearSelectedModule();
         if (typeof closeTouchPlacePreview === "function") closeTouchPlacePreview();
         builder.activeTab = tab === "tracks" ? "tracks" : "buildings";
+        if (typeof phase3State !== "undefined" && typeof mobileUIState !== "undefined" && mobileUIState.phase3Ready) {
+          phase3State.dockTab = builder.activeTab === "tracks" ? "tracks" : (builder.tool === "delete" ? "erase" : "buildings");
+        }
         builder.hover = null;
         clearHoverOverlay();
         clearTrackGhost();
@@ -17131,7 +18012,17 @@
           syncCameraButtons();
           setBlueprintView(true);
           setBuilderStatus(isMobileNativeUI() ? "已進入藍圖：點擊放置，道路/水路可滑動塗抹" : "已進入正俯視藍圖：左鍵點擊放置，道路/水路可拖曳塗抹");
-          if (typeof setBuilderSheetDetent === 'function') setBuilderSheetDetent('half', false);
+          if (typeof phase3State !== 'undefined' && mobileUIState.phase3Ready) {
+            phase3State.dockTab = builder.activeTab === 'tracks' ? 'tracks' : 'buildings';
+            phase3State.trayOpen = true;
+            phase3State.trackSubMode = 'build';
+            phase3State.returnToPlaceAfterMove = false;
+            if (typeof clearSelectedModule === 'function') clearSelectedModule();
+            builderPanel.classList.remove('sheet-peek', 'sheet-half', 'sheet-expanded');
+            if (typeof syncMobileDockBodyClasses === 'function') syncMobileDockBodyClasses();
+            if (typeof syncMobileBuilderPhase3 === 'function') syncMobileBuilderPhase3();
+          }
+          if (typeof setBuilderSheetDetent === 'function' && (!isMobileNativeUI() || isMobileLandscape())) setBuilderSheetDetent('half', false);
           if (typeof setLandscapeDrawerCollapsed === 'function') setLandscapeDrawerCollapsed(false);
           if (typeof maybeShowTouchOnboarding === 'function') maybeShowTouchOnboarding('build');
         } else {
@@ -17160,6 +18051,7 @@
             syncCameraButtons();
           }
           builder.hover = null;
+          if (typeof clearSelectedModule === 'function') clearSelectedModule();
           if (typeof closeTouchPlacePreview === 'function') closeTouchPlacePreview();
           if (typeof closeMobileBuilderOverlays === 'function') closeMobileBuilderOverlays();
           if (typeof setLandscapeDrawerCollapsed === 'function') setLandscapeDrawerCollapsed(false);
@@ -17174,6 +18066,7 @@
 
       function performUndo() {
         if (builder.movingItem) restoreMovingItem();
+        if (typeof clearSelectedModule === 'function') clearSelectedModule();
         if (typeof closeTouchPlacePreview === 'function') closeTouchPlacePreview();
         if (undoStack.length === 0) return;
         const prev = undoStack.pop();
@@ -18074,6 +18967,7 @@
         if (!skipHudBadges) {
           updateBlueprintBadges(viewProj);
           if (typeof updateTouchPlacePreviewPos === 'function') updateTouchPlacePreviewPos(viewProj);
+          if (typeof updateSelectedModuleBubblePos === 'function') updateSelectedModuleBubblePos(viewProj);
         }
 
         gl.useProgram(mainProg);
@@ -19073,7 +19967,12 @@
         instantPlace: false,
         pendingPlace: null, // { gx, gz, snapGx, snapGz, w, d, rot, type, check, worldX, worldY, worldZ }
         onboardTimer: null,
-        garageExpanded: false
+        garageExpanded: false,
+        dockTab: 'buildings', // 'scenes' | 'tracks' | 'buildings' | 'erase'
+        trayOpen: true,
+        trackSubMode: 'build', // 'build' | 'routes'
+        selectedModId: null,
+        returnToPlaceAfterMove: false
       };
       try {
         phase3State.instantPlace = localStorage.getItem(PHASE3_KEYS.instantPlace) === '1';
@@ -19130,7 +20029,7 @@
         const txt = document.getElementById('mOnboardText');
         if (!el || !txt) return;
         txt.textContent = kind === 'build'
-          ? '雙指縮放藍圖 · 點擊預覽放置'
+          ? '雙指縮放 · 點建築直接編輯'
           : '單指旋轉 · 雙指縮放平移 · 雙擊聚焦';
         el.classList.add('is-open');
         if (phase3State.onboardTimer) clearTimeout(phase3State.onboardTimer);
@@ -19349,10 +20248,219 @@
         bubble.style.top = clampVal(sy, minY, maxY).toFixed(1) + 'px';
       }
 
+      // Proposal B: Dynamic Scene & Track Route Card Renderers
+      function renderMobileSceneCards() {
+        const row = document.getElementById('mSceneCardsRow');
+        if (!row) return;
+        row.innerHTML = '';
+        for (const p of SCENE_PRESETS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.scenePreset = p.id;
+          btn.setAttribute('role', 'listitem');
+          const act = p.id === state.activeScenePreset;
+          btn.className = 'm-scene-diorama-card' + (act ? ' is-active' : '');
+          btn.setAttribute('aria-pressed', String(act));
+          btn.innerHTML = `
+            <div class="m-scene-thumb">${sceneCardSvg(p.id)}</div>
+            <div class="m-scene-meta">
+              <span class="m-scene-name">${p.name}</span>
+              <span class="m-scene-mood">${p.mood}</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            applyScenePreset(p.id);
+            hapticTick(10);
+          });
+          row.appendChild(btn);
+        }
+      }
+
+      const MOBILE_ROUTE_KEYS = ['CLASSIC_LOOP', 'DOUBLE_S_LOOP', 'STEPPED_HIGH_LOOP', 'WIDE_SQUARE_LOOP', 'FIGURE8_OVERPASS'];
+      const MOBILE_ROUTE_BTN_MAP = {
+        CLASSIC_LOOP: 'btnTrackPresetClassic',
+        DOUBLE_S_LOOP: 'btnTrackPresetDoubleS',
+        STEPPED_HIGH_LOOP: 'btnTrackPresetStepped',
+        WIDE_SQUARE_LOOP: 'btnTrackPresetWide',
+        FIGURE8_OVERPASS: 'btnTrackPresetFigure8'
+      };
+      function renderMobileTrackRouteCards() {
+        const row = document.getElementById('mTrackRoutesRow');
+        if (!row) return;
+        row.innerHTML = '';
+        for (const key of MOBILE_ROUTE_KEYS) {
+          const pObj = TRACK_PRESETS[key];
+          if (!pObj) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.routeKey = key;
+          btn.setAttribute('role', 'listitem');
+          const isMatch = trackPiecesMatch(currentTrackPieces, pObj.pieces);
+          const canFit = checkTrackFitsAnchor(pObj.pieces, TRACK_ANCHOR_POSE).ok || checkTrackFitsAnchor(pObj.pieces, DEFAULT_TRACK_ANCHOR).ok;
+          btn.className = 'm-track-route-card' + (isMatch ? ' is-active' : '');
+          btn.style.opacity = canFit ? '' : '0.52';
+          btn.title = canFit ? pObj.name : '此路線與目前場景山體地形衝突';
+          btn.innerHTML = `
+            ${trackPresetSvg(key)}
+            <span class="m-track-route-name">${pObj.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            const targetId = MOBILE_ROUTE_BTN_MAP[key];
+            if (targetId) document.getElementById(targetId)?.click();
+            hapticTick(12);
+            syncMobileBuilderPhase3();
+          });
+          row.appendChild(btn);
+        }
+      }
+
+      // Proposal B: Direct Manipulation on the Map (#mObjectActionBubble)
+      function getSelectedPlacedModule() {
+        if (!mobileUIState.phase3Ready || phase3State.selectedModId == null) return null;
+        return placedModules.find((m) => m.id === phase3State.selectedModId) || null;
+      }
+      function clearSelectedModule() {
+        if (!mobileUIState.phase3Ready) return;
+        const had = phase3State.selectedModId != null;
+        phase3State.selectedModId = null;
+        const bubble = document.getElementById('mObjectActionBubble');
+        if (bubble) bubble.classList.remove('is-open');
+        if (had) {
+          builder.lastOverlayKey = '';
+          if (builder.hover) rebuildHoverOverlay();
+          else clearHoverOverlay();
+        }
+      }
+      function selectPlacedModuleForAction(mod) {
+        if (!mobileUIState.phase3Ready || !mod) return;
+        closeTouchPlacePreview();
+        phase3State.selectedModId = mod.id;
+        const nameEl = document.getElementById('mObjActName');
+        if (nameEl) nameEl.textContent = MODULE_DEFS[mod.type]?.name || '物件';
+        const bubble = document.getElementById('mObjectActionBubble');
+        if (bubble) bubble.classList.add('is-open');
+        builder.hover = null;
+        builder.lastOverlayKey = '';
+        rebuildHoverOverlay();
+        hapticTick(8);
+      }
+      function updateSelectedModuleBubblePos(viewProj) {
+        if (!mobileUIState.phase3Ready) return;
+        const bubble = document.getElementById('mObjectActionBubble');
+        const mod = getSelectedPlacedModule();
+        if (!bubble || !mod || !state.editMode || builder.activeTab !== 'buildings' || builder.movingItem) {
+          if (bubble && bubble.classList.contains('is-open')) bubble.classList.remove('is-open');
+          if (!mod && phase3State.selectedModId != null) phase3State.selectedModId = null;
+          return;
+        }
+        const def = MODULE_DEFS[mod.type];
+        const { w, d } = getEffectiveSize(mod.type, mod.rot);
+        const wx = mod.gx + w * 0.5;
+        const wy = Math.min(2.8, Math.max(0.45, (def?.height || 0.8) + 0.35));
+        const wz = mod.gz + d * 0.5;
+        const rect = canvas.getBoundingClientRect();
+        const m = viewProj;
+        const cw = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
+        if (cw <= 0.05) {
+          bubble.style.left = (rect.left + rect.width * 0.5) + 'px';
+          bubble.style.top = (rect.top + rect.height * 0.42) + 'px';
+          return;
+        }
+        const cx = (m[0] * wx + m[4] * wy + m[8] * wz + m[12]) / cw;
+        const cy = (m[1] * wx + m[5] * wy + m[9] * wz + m[13]) / cw;
+        const sx = rect.left + (cx * 0.5 + 0.5) * rect.width;
+        const sy = rect.top + (1.0 - (cy * 0.5 + 0.5)) * rect.height - 20;
+        const editBar = document.getElementById('mobileEditBar');
+        const topFloor = (editBar && editBar.getBoundingClientRect().height > 0)
+          ? editBar.getBoundingClientRect().bottom + 54
+          : 112;
+        const bpRect = builderPanel.getBoundingClientRect();
+        const maxY = (!isMobileLandscape() && bpRect.height > 0) ? Math.max(topFloor, bpRect.top - 10) : (window.innerHeight - 24);
+        const halfW = Math.min(window.innerWidth * 0.5 - 8, Math.max(132, (bubble.offsetWidth || 292) * 0.5 + 10));
+        const minX = Math.min(window.innerWidth * 0.5, halfW);
+        const maxX = Math.max(minX, window.innerWidth - halfW);
+        bubble.style.left = clampVal(sx, minX, maxX).toFixed(1) + 'px';
+        bubble.style.top = clampVal(sy, topFloor, maxY).toFixed(1) + 'px';
+      }
+
+      // Proposal B: Dock Tab & Tray State Controller
+      function refitBlueprintAfterLayout() {
+        updateMobileBuilderFabPos();
+        if (state.editMode && state.blueprintView && !isMobileLandscape()) {
+          fitBlueprintCamera();
+        }
+        requestAnimationFrame(() => {
+          updateMobileBuilderFabPos();
+          if (state.editMode && state.blueprintView && !isMobileLandscape()) fitBlueprintCamera();
+        });
+        setTimeout(() => {
+          updateMobileBuilderFabPos();
+          if (state.editMode && state.blueprintView && !isMobileLandscape()) fitBlueprintCamera();
+        }, 210);
+      }
+      function syncMobileDockBodyClasses() {
+        const b = document.body;
+        b.classList.toggle('m-dock-scenes', phase3State.dockTab === 'scenes');
+        b.classList.toggle('m-dock-tracks', phase3State.dockTab === 'tracks');
+        b.classList.toggle('m-dock-buildings', phase3State.dockTab === 'buildings');
+        b.classList.toggle('m-dock-erase', phase3State.dockTab === 'erase');
+        b.classList.toggle('m-tray-collapsed', !phase3State.trayOpen);
+        b.classList.toggle('m-track-routes', phase3State.trackSubMode === 'routes');
+      }
+      function setMobileBuilderDockTab(tab, opts = {}) {
+        if (!mobileUIState.phase3Ready) return;
+        const valid = (tab === 'scenes' || tab === 'tracks' || tab === 'buildings' || tab === 'erase') ? tab : 'buildings';
+        clearSelectedModule();
+        closeTouchPlacePreview();
+        setEditOverflowOpen(false);
+        setStationSheetOpen(false);
+        if (builder.movingItem) {
+          restoreMovingItem();
+          phase3State.returnToPlaceAfterMove = false;
+        }
+        const canToggle = valid !== 'erase' && !opts.forceOpen && phase3State.dockTab === valid;
+        if (canToggle) {
+          phase3State.trayOpen = !phase3State.trayOpen;
+        } else {
+          phase3State.dockTab = valid;
+          phase3State.trayOpen = valid !== 'erase';
+        }
+        if (valid === 'tracks') {
+          builder.activeTab = 'tracks';
+          builder.tool = 'place';
+        } else if (valid === 'erase') {
+          builder.activeTab = 'buildings';
+          builder.tool = 'delete';
+        } else if (valid === 'buildings') {
+          builder.activeTab = 'buildings';
+          builder.tool = 'place';
+        } else {
+          // scenes tab keeps buildings canvas inactive for direct tapping
+          builder.activeTab = 'buildings';
+          builder.tool = 'place';
+        }
+        builder.hover = null;
+        builder.lastOverlayKey = '';
+        clearHoverOverlay();
+        clearTrackGhost();
+        syncMobileDockBodyClasses();
+        syncBuilderUI();
+        refitBlueprintAfterLayout();
+      }
+      function setMobileTrackSubMode(mode) {
+        if (!mobileUIState.phase3Ready) return;
+        phase3State.trackSubMode = mode === 'routes' ? 'routes' : 'build';
+        if (phase3State.trackSubMode === 'routes') clearTrackGhost();
+        syncMobileDockBodyClasses();
+        syncMobileBuilderPhase3();
+        refitBlueprintAfterLayout();
+      }
+
       // Main Phase 3 UI Synchronizer
       function syncMobileBuilderPhase3() {
         if (!mobileUIState.phase3Ready) return;
-        const isTrackTab = builder.activeTab === 'tracks';
+        syncMobileDockBodyClasses();
+
         // Top edit bar view toggle
         const vBtn = document.getElementById('mEditBtnView');
         const vIcon = document.getElementById('mEditViewIcon');
@@ -19361,22 +20469,83 @@
         if (vIcon) vIcon.innerHTML = state.blueprintView ? '<svg class="inline-block align-[-2px] shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>' : '<svg class="inline-block align-[-2px] shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>';
         if (vLabel) vLabel.textContent = state.blueprintView ? '藍圖' : '3D';
 
-        // Top edit bar center status pill
-        const sPill = document.getElementById('mEditStatusPill');
-        if (sPill) {
-          sPill.classList.remove('is-closed', 'is-open');
-          if (isTrackTab) {
-            if (activeTrackMeta.isClosed) {
-              sPill.textContent = `✓ 已閉合 ${activeTrackMeta.trackLength('mid').toFixed(1)}m`;
-              sPill.classList.add('is-closed');
-            } else {
-              sPill.textContent = '⚠ 未閉合';
-              sPill.classList.add('is-open');
-            }
+        // Top edit bar interactive Scene Pill
+        const curPreset = SCENE_PRESET_MAP[state.activeScenePreset] || SCENE_PRESETS[0];
+        const sBtn = document.getElementById('mEditSceneBtn');
+        const sLbl = document.getElementById('mEditSceneLabel');
+        if (sLbl && curPreset) sLbl.textContent = curPreset.name;
+        if (sBtn) sBtn.classList.toggle('is-active', phase3State.dockTab === 'scenes' && phase3State.trayOpen && !isMobileLandscape());
+
+        // Proposal B Dock active states
+        document.querySelectorAll('.m-dock-btn').forEach((btn) => {
+          const isAct = btn.dataset.dock === phase3State.dockTab;
+          btn.classList.toggle('is-active', isAct);
+          btn.setAttribute('aria-selected', String(isAct));
+        });
+
+        // Proposal B Scenes Tray Atmosphere & Cards
+        document.querySelectorAll('.m-scene-atmo-btn[data-st]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.st === state.timeMode);
+        });
+        const mScSnow = document.getElementById('mSceneSnowBtn');
+        if (mScSnow) {
+          mScSnow.classList.toggle('is-active', !!state.snowEnabled);
+          mScSnow.setAttribute('aria-pressed', String(!!state.snowEnabled));
+        }
+        renderMobileSceneCards();
+
+        // Proposal B Floating Status Banners
+        const openPill = document.getElementById('mTrackOpenPill');
+        const openTxt = document.getElementById('mTrackOpenText');
+        const openBtn = document.getElementById('mTrackOpenAutoBtn');
+        const showOpenPill = phase3State.dockTab === 'tracks' && !activeTrackMeta.isClosed;
+        if (openPill) openPill.classList.toggle('is-open', showOpenPill);
+        if (showOpenPill && openTxt && openBtn) {
+          const ac = getCachedAutoClose();
+          if (ac && ac.ok && ac.pieces.length > 0) {
+            openTxt.textContent = `⚠ 剩 ${ac.addedCount} 段閉合`;
+            openBtn.textContent = ac.addedCount === 1 ? '接上建議' : '⚡ 自動閉合';
+            openBtn.dataset.mode = ac.addedCount === 1 ? 'suggest' : 'autoclose';
+            openBtn.disabled = false;
           } else {
-            sPill.textContent = `${placedModules.length} 件`;
+            openTxt.textContent = '⚠ 未閉合 · 建議拆尾';
+            openBtn.textContent = '↶ 拆尾';
+            openBtn.dataset.mode = 'undo';
+            openBtn.disabled = currentTrackPieces.length <= 1;
           }
         }
+        const eraseBanner = document.getElementById('mEraseBanner');
+        if (eraseBanner) eraseBanner.classList.toggle('is-open', phase3State.dockTab === 'erase');
+        const moveBanner = document.getElementById('mMoveBanner');
+        const moveTxt = document.getElementById('mMoveBannerText');
+        if (moveBanner) moveBanner.classList.toggle('is-open', !!builder.movingItem);
+        if (moveTxt && builder.movingItem) {
+          moveTxt.textContent = `點擊空地放下「${MODULE_DEFS[builder.movingItem.type]?.name || '建築'}」`;
+        }
+
+        // Proposal B Track Sub-Bar & Route Cards
+        const mbBtn = document.getElementById('mTrackModeBuild');
+        const mrBtn = document.getElementById('mTrackModeRoutes');
+        if (mbBtn) {
+          mbBtn.classList.toggle('is-active', phase3State.trackSubMode === 'build');
+          mbBtn.setAttribute('aria-selected', String(phase3State.trackSubMode === 'build'));
+        }
+        if (mrBtn) {
+          mrBtn.classList.toggle('is-active', phase3State.trackSubMode === 'routes');
+          mrBtn.setAttribute('aria-selected', String(phase3State.trackSubMode === 'routes'));
+        }
+        const tail = activeTrackMeta.tailPose;
+        const lvlChip = document.getElementById('mTrackLevelChip');
+        if (lvlChip) lvlChip.textContent = `${tail.level}F`;
+        document.querySelectorAll('.m-slope-chip').forEach((btn) => {
+          const s = Number(btn.dataset.slope);
+          const canSlope = tail.level + s >= 0 && tail.level + s <= TRACK_MAX_LEVEL;
+          btn.disabled = !canSlope;
+          btn.classList.toggle('is-active', trackBuilder.slope === s);
+        });
+        const undoChip = document.getElementById('mTrackUndoChip');
+        if (undoChip) undoChip.disabled = currentTrackPieces.length <= 1;
+        renderMobileTrackRouteCards();
 
         // Inline & landscape tool segments
         document.querySelectorAll('.m-tool-seg-btn').forEach((btn) => {
@@ -19389,7 +20558,7 @@
         const fabUndo = document.getElementById('mFabUndo');
         if (fabUndo) fabUndo.disabled = undoStack.length === 0;
 
-        // Track smart guidance bar (Layer 2)
+        // Legacy Track smart guidance bar (landscape drawer)
         const smartBar = document.getElementById('mTrackSmartBar');
         const smartTxt = document.getElementById('mTrackSmartText');
         const smartAct = document.getElementById('mTrackSmartAction');
@@ -19424,9 +20593,8 @@
           }
         }
 
-        // Track slope + level + undo row (Layer 3)
+        // Legacy Track slope + level + undo row (landscape drawer)
         const lvlBadge = document.getElementById('mTrackLevelBadge');
-        const tail = activeTrackMeta.tailPose;
         if (lvlBadge) lvlBadge.textContent = `${tail.level}F`;
         document.querySelectorAll('.m-slope-seg-btn').forEach((btn) => {
           const s = Number(btn.dataset.slope);
@@ -19443,11 +20611,20 @@
         requestAnimationFrame(updateMobileBuilderFabPos);
       }
 
-      // Bind Phase 3 controls (single bind, zero duplicate listeners)
+      // Bind Phase 3 & Proposal B controls (single bind, zero duplicate listeners)
       const mEditBtnView = document.getElementById('mEditBtnView');
       if (mEditBtnView) mEditBtnView.addEventListener('click', () => {
         hapticTick(8);
         setBlueprintView(!state.blueprintView);
+      });
+      const mEditSceneBtn = document.getElementById('mEditSceneBtn');
+      if (mEditSceneBtn) mEditSceneBtn.addEventListener('click', () => {
+        hapticTick(8);
+        if (isMobileLandscape()) {
+          setEditOverflowOpen(!phase3State.overflowOpen);
+        } else {
+          setMobileBuilderDockTab('scenes', { forceOpen: phase3State.dockTab !== 'scenes' });
+        }
       });
       const mEditBtnDone = document.getElementById('mEditBtnDone');
       if (mEditBtnDone) mEditBtnDone.addEventListener('click', () => {
@@ -19461,6 +20638,168 @@
       });
       const mEditOvBd = document.getElementById('mEditOverflowBackdrop');
       if (mEditOvBd) mEditOvBd.addEventListener('click', () => setEditOverflowOpen(false));
+
+      // Proposal B Dock Tab buttons
+      document.querySelectorAll('.m-dock-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          hapticTick(8);
+          setMobileBuilderDockTab(btn.dataset.dock);
+        });
+      });
+
+      // Proposal B Scenes Tray Atmosphere pills
+      document.querySelectorAll('.m-scene-atmo-btn[data-st]').forEach((b) => {
+        b.addEventListener('click', () => {
+          setTimeMode(b.dataset.st);
+          hapticTick(8);
+          syncMobileBuilderPhase3();
+        });
+      });
+      const mSceneSnowBtn = document.getElementById('mSceneSnowBtn');
+      if (mSceneSnowBtn) mSceneSnowBtn.addEventListener('click', () => {
+        setSnowEnabled(!state.snowEnabled);
+        hapticTick(8);
+        syncMobileBuilderPhase3();
+      });
+
+      // Proposal B Floating Banners
+      const mTrackOpenAutoBtn = document.getElementById('mTrackOpenAutoBtn');
+      if (mTrackOpenAutoBtn) mTrackOpenAutoBtn.addEventListener('click', () => {
+        const mode = mTrackOpenAutoBtn.dataset.mode;
+        if (mode === 'undo') {
+          document.getElementById('btnTrackUndo')?.click();
+          hapticTick(10);
+        } else {
+          const ac = getCachedAutoClose() || solveAutoClose(currentTrackPieces);
+          if (!ac || !ac.ok || !ac.pieces.length) return;
+          clearTrackGhost();
+          const toAdd = mode === 'suggest' ? [ac.pieces[0]] : ac.pieces;
+          applyTrackLayout(currentTrackPieces.concat(toAdd), { save: true });
+          trackBuilder.slope = 0;
+          playPlaceSnap(false);
+          hapticTick(14);
+          syncBuilderUI();
+          if (activeTrackMeta.isClosed) {
+            showSceneToast(`✓ 軌道已閉合 ${activeTrackMeta.trackLength('mid').toFixed(1)}m`);
+          }
+        }
+      });
+      const mEraseDoneBtn = document.getElementById('mEraseDoneBtn');
+      if (mEraseDoneBtn) mEraseDoneBtn.addEventListener('click', () => {
+        hapticTick(8);
+        setMobileBuilderDockTab('buildings', { forceOpen: true });
+      });
+      const mMoveCancelBtn = document.getElementById('mMoveCancelBtn');
+      if (mMoveCancelBtn) mMoveCancelBtn.addEventListener('click', () => {
+        hapticTick(8);
+        if (builder.movingItem) restoreMovingItem();
+        phase3State.returnToPlaceAfterMove = false;
+        builder.tool = 'place';
+        syncBuilderUI();
+      });
+
+      // Proposal B Track Sub-Bar
+      const mTrackModeBuild = document.getElementById('mTrackModeBuild');
+      const mTrackModeRoutes = document.getElementById('mTrackModeRoutes');
+      if (mTrackModeBuild) mTrackModeBuild.addEventListener('click', () => { hapticTick(8); setMobileTrackSubMode('build'); });
+      if (mTrackModeRoutes) mTrackModeRoutes.addEventListener('click', () => { hapticTick(8); setMobileTrackSubMode('routes'); });
+      document.querySelectorAll('.m-slope-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const s = Number(btn.dataset.slope);
+          const tail = activeTrackMeta.tailPose;
+          if (tail.level + s < 0 || tail.level + s > TRACK_MAX_LEVEL) return;
+          trackBuilder.slope = s;
+          clearTrackGhost();
+          hapticTick(8);
+          syncBuilderUI();
+        });
+      });
+      const mTrackUndoChip = document.getElementById('mTrackUndoChip');
+      if (mTrackUndoChip) mTrackUndoChip.addEventListener('click', () => {
+        document.getElementById('btnTrackUndo')?.click();
+        hapticTick(10);
+      });
+      const mTrackStaChip = document.getElementById('mTrackStaChip');
+      const mTrackStaChip2 = document.getElementById('mTrackStaChip2');
+      if (mTrackStaChip) mTrackStaChip.addEventListener('click', () => { hapticTick(8); setStationSheetOpen(true); });
+      if (mTrackStaChip2) mTrackStaChip2.addEventListener('click', () => { hapticTick(8); setStationSheetOpen(true); });
+
+      // Proposal B Direct Manipulation Bubble actions
+      const mObjActRotate = document.getElementById('mObjActRotate');
+      if (mObjActRotate) mObjActRotate.addEventListener('click', () => {
+        const mod = getSelectedPlacedModule();
+        if (!mod) return;
+        const { w: ow, d: od } = getEffectiveSize(mod.type, mod.rot);
+        const cx = mod.gx + ow * 0.5;
+        const cz = mod.gz + od * 0.5;
+        let placed = null;
+        for (const step of [1, 2, 3]) {
+          const nextRot = (mod.rot + step) & 3;
+          const { w: nw, d: nd } = getEffectiveSize(mod.type, nextRot);
+          const cands = [
+            [mod.gx, mod.gz],
+            [Math.round(cx - nw * 0.5), Math.round(cz - nd * 0.5)]
+          ];
+          for (const [tx, tz] of cands) {
+            if (validatePlacement(mod.type, tx, tz, nextRot, mod.id).ok) {
+              placed = { gx: tx, gz: tz, rot: nextRot };
+              break;
+            }
+          }
+          if (placed) break;
+        }
+        if (placed) {
+          pushUndo();
+          mod.gx = placed.gx;
+          mod.gz = placed.gz;
+          mod.rot = placed.rot;
+          rebuildModuleMesh();
+          saveLayoutToStorage();
+          playPlaceSnap(false);
+          hapticTick(8);
+          builder.lastOverlayKey = '';
+          rebuildHoverOverlay();
+        } else {
+          showSceneToast('此處空間不足以旋轉');
+        }
+      });
+      const mObjActMove = document.getElementById('mObjActMove');
+      if (mObjActMove) mObjActMove.addEventListener('click', () => {
+        const mod = getSelectedPlacedModule();
+        if (!mod) return;
+        const name = MODULE_DEFS[mod.type]?.name || '建築';
+        builder.movingPreSnap = snapshotLayout();
+        builder.movingItem = { ...mod };
+        builder.rot = mod.rot;
+        placedModules = placedModules.filter((m) => m.id !== mod.id);
+        rebuildModuleMesh();
+        phase3State.returnToPlaceAfterMove = true;
+        builder.tool = 'move';
+        clearSelectedModule();
+        hapticTick(10);
+        syncBuilderUI();
+        showSceneToast(`點擊空地放下「${name}」`);
+      });
+      const mObjActDelete = document.getElementById('mObjActDelete');
+      if (mObjActDelete) mObjActDelete.addEventListener('click', () => {
+        const mod = getSelectedPlacedModule();
+        if (!mod) return;
+        const name = MODULE_DEFS[mod.type]?.name || '建築';
+        pushUndo();
+        placedModules = placedModules.filter((m) => m.id !== mod.id);
+        rebuildModuleMesh();
+        saveLayoutToStorage();
+        playPlaceSnap(true);
+        hapticTick(12);
+        clearSelectedModule();
+        syncBuilderUI();
+        showSceneToast(`已拆除「${name}」`);
+      });
+      const mObjActClose = document.getElementById('mObjActClose');
+      if (mObjActClose) mObjActClose.addEventListener('click', () => {
+        hapticTick(6);
+        clearSelectedModule();
+      });
 
       document.querySelectorAll('.m-ov-time-btn').forEach((b) => {
         b.addEventListener('click', () => { setTimeMode(b.dataset.ovtime); syncOverflowUI(); hapticTick(8); });
