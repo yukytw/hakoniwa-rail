@@ -632,6 +632,208 @@
       color: #ffffff;
     }
 
+    /* ---------- Welcome / Guide Modal (desktop + mobile, shown once on first visit) ---------- */
+    #welcomeModal {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(12, 12, 16, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #welcomeModal.is-open {
+      display: flex;
+      opacity: 1;
+    }
+    #welcomeCard {
+      width: 100%;
+      max-width: 440px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 22px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: rgba(252, 251, 248, 0.97);
+      border: 1px solid rgba(24, 24, 27, 0.14);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+      color: #18181b;
+      transform: translateY(10px) scale(0.985);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #welcomeModal.is-open #welcomeCard {
+      transform: translateY(0) scale(1);
+    }
+    #welcomeHeader {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #welcomeModalTitle {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: #18181b;
+    }
+    #welcomeSubtitle {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #52525b;
+    }
+    #btnWelcomeClose {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(24, 24, 27, 0.12);
+      background: rgba(24, 24, 27, 0.04);
+      color: #3f3f46;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #btnWelcomeClose:hover {
+      background: rgba(24, 24, 27, 0.09);
+      color: #18181b;
+    }
+    #welcomeList {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid rgba(24, 24, 27, 0.10);
+      border-bottom: 1px solid rgba(24, 24, 27, 0.10);
+    }
+    .welcome-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+    }
+    .welcome-row + .welcome-row {
+      border-top: 1px solid rgba(24, 24, 27, 0.08);
+    }
+    .welcome-icon {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(92, 20, 32, 0.09);
+      color: #5C1420;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .welcome-copy h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #18181b;
+      line-height: 1.3;
+    }
+    .welcome-copy p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #3f3f46;
+    }
+    #welcomeShortcuts {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #52525b;
+    }
+    #welcomeFooter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #welcomeDontShowLabel {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #3f3f46;
+      cursor: pointer;
+      user-select: none;
+      min-height: 40px;
+    }
+    #welcomeDontShow {
+      width: 17px;
+      height: 17px;
+      accent-color: #5C1420;
+      cursor: pointer;
+    }
+    #btnWelcomeStart {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 22px;
+      border-radius: 12px;
+      border: 1px solid #822333;
+      background: #5C1420;
+      color: #F2EAD7;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #btnWelcomeStart:hover {
+      opacity: 0.93;
+    }
+    #btnWelcomeStart:active {
+      transform: scale(0.98);
+    }
+    #mEnvHelpBtn {
+      margin-top: 8px;
+      width: 100%;
+      min-height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(24, 24, 27, 0.14);
+      background: rgba(24, 24, 27, 0.04);
+      color: #18181b;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    @media (max-width: 639px), (max-height: 500px) and (pointer: coarse) {
+      #welcomeCard {
+        padding: 18px 18px 16px;
+        border-radius: 18px;
+      }
+      #btnWelcomeClose {
+        width: 44px;
+        height: 44px;
+      }
+      #welcomeShortcuts {
+        display: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #welcomeModal,
+      #welcomeCard,
+      #btnWelcomeClose,
+      #btnWelcomeStart {
+        transition: none !important;
+      }
+    }
+
     /* Unified mobile native styles (portrait <640px OR landscape phone <=500px height with coarse pointer) */
     @media (max-width: 639px), (max-height: 500px) and (pointer: coarse) {
       .kb-hint {
@@ -4026,6 +4228,10 @@
       <button id="mEnvPresetKyoto" type="button" data-scene-preset="kyoto_heritage" class="m-env-preset-btn m-pressable"><span>古都竹林</span><span class="m-env-preset-mood">黃昏</span></button>
       <button id="mEnvPresetSnowOnsen" type="button" data-scene-preset="snow_onsen" class="m-env-preset-btn m-pressable"><span>雪國秘境</span><span class="m-env-preset-mood">降雪</span></button>
     </div>
+    <button id="mEnvHelpBtn" type="button" class="m-pressable">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+      <span>操作說明</span>
+    </button>
   </div>
 
   <!-- Right Thumb-Arc Floating Action Rail (Portrait) -->
@@ -4314,6 +4520,7 @@
       <button id="mOvPresetSnowOnsen" type="button" data-scene-preset="snow_onsen" class="m-ov-btn">雪國秘境</button>
     </div>
     <button id="mOvResetCam" type="button" class="m-ov-btn">↺ 重置鏡頭</button>
+    <button id="mOvHelpBtn" type="button" class="m-ov-btn">? 操作說明</button>
     <button id="mOvInstantPlace" type="button" class="m-ov-toggle-row" aria-pressed="false">
       <span>一點即放（略過預覽氣泡）</span>
       <span id="mOvInstantPill" class="m-ov-toggle-pill">關閉</span>
@@ -4403,6 +4610,67 @@
       <div id="mobileConfirmBtns">
         <button id="btnConfirmCancel" type="button" class="m-pressable">取消</button>
         <button id="btnConfirmOk" type="button" class="m-pressable">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Visit Welcome & Guide Modal (desktop + mobile) -->
+  <div id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle" aria-describedby="welcomeSubtitle">
+    <div id="welcomeCard">
+      <div id="welcomeHeader">
+        <div>
+          <h2 id="welcomeModalTitle">歡迎來到箱庭鐵道</h2>
+          <p id="welcomeSubtitle">自由駕駛微縮電車、切換主題場景，並隨手拼出你的鐵道小鎮。</p>
+        </div>
+        <button id="btnWelcomeClose" type="button" aria-label="關閉說明">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="welcomeList">
+        <div class="welcome-row">
+          <span class="welcome-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+          </span>
+          <div class="welcome-copy">
+            <h3>自由切換與轉動視角</h3>
+            <p>單指／左鍵旋轉，雙指／右鍵平移與縮放，雙擊畫面聚焦；也可切換俯瞰、駕駛室、跟車等 7 種視角。</p>
+          </div>
+        </div>
+        <div class="welcome-row">
+          <span class="welcome-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12 16.5 8.5"/><path d="M12 3v2M21 12h-2M5 12H3"/></svg>
+          </span>
+          <div class="welcome-copy">
+            <h3>駕駛列車與日夜天候</h3>
+            <p>支援旋鈕或拉桿調速、自動運轉與停站；右上角（手機為日／夜圖示）可切換日景、黃昏、夜間與下雪。</p>
+          </div>
+        </div>
+        <div class="welcome-row">
+          <span class="welcome-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M12 3v8M8 18l-2 3M16 18l2 3"/><circle cx="8.5" cy="14.5" r="0.8"/><circle cx="15.5" cy="14.5" r="0.8"/></svg>
+          </span>
+          <div class="welcome-copy">
+            <h3>自由更換各線列車</h3>
+            <p>點選「車輛」可為 1番線、2番線分別挑選不同編成，進度與視角會自動儲存在瀏覽器中。</p>
+          </div>
+        </div>
+        <div class="welcome-row">
+          <span class="welcome-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+          </span>
+          <div class="welcome-copy">
+            <h3>預設場景與軌道拼圖</h3>
+            <p>6 大主題場景位於「場景」與拼圖頁右上角 ⋯ 內；「軌道」分頁的「車站」按鈕裡可一鍵切換 5 組預設路線（含立體交叉 8 字）。</p>
+          </div>
+        </div>
+      </div>
+      <p id="welcomeShortcuts">快捷鍵：1-7 視角 · ↑↓ 調速 · Space 急停 · B 拼圖 · G 車輛 · K 換車 · N 日夜 · S 下雪 · H 警笛 · P 拍照</p>
+      <div id="welcomeFooter">
+        <label id="welcomeDontShowLabel" for="welcomeDontShow">
+          <input id="welcomeDontShow" type="checkbox" checked />
+          <span>下次不再顯示</span>
+        </label>
+        <button id="btnWelcomeStart" type="button">開始體驗</button>
       </div>
     </div>
   </div>
@@ -15868,21 +16136,76 @@
       });
       document.getElementById('btnGarage').addEventListener('click', () => setGarageOpen(!state.garageOpen));
       document.getElementById('btnCloseGarage').addEventListener('click', () => setGarageOpen(false));
+      const WELCOME_SEEN_KEY = 'hakoniwa_welcome_seen_v1';
+      const welcomeModalEl = document.getElementById('welcomeModal');
+      const welcomeDontShowEl = document.getElementById('welcomeDontShow');
+      const btnWelcomeStart = document.getElementById('btnWelcomeStart');
+      const btnWelcomeClose = document.getElementById('btnWelcomeClose');
       const btnToggleHint = document.getElementById('btnToggleHint');
       const controlsHintEl = document.getElementById('controlsHint');
-      if (btnToggleHint && controlsHintEl) {
+
+      function isWelcomeModalOpen() {
+        return !!(welcomeModalEl && welcomeModalEl.classList.contains('is-open'));
+      }
+      function openWelcomeModal() {
+        if (!welcomeModalEl) return;
+        if (controlsHintEl) controlsHintEl.classList.remove('is-open');
+        if (typeof setDesktopScenePopoverOpen === 'function') setDesktopScenePopoverOpen(false);
+        if (typeof closeMobileOverlays === 'function') closeMobileOverlays();
+        if (welcomeDontShowEl) {
+          let seen = false;
+          try { seen = localStorage.getItem(WELCOME_SEEN_KEY) === '1'; } catch (_) {}
+          welcomeDontShowEl.checked = true;
+          // Reflect saved state cleanly when reopened manually
+          if (btnWelcomeStart) btnWelcomeStart.textContent = seen ? '知道了' : '開始體驗';
+        }
+        welcomeModalEl.classList.add('is-open');
+        if (btnToggleHint) {
+          btnToggleHint.setAttribute('aria-expanded', 'true');
+          btnToggleHint.classList.add('is-active');
+        }
+      }
+      function closeWelcomeModal() {
+        if (!welcomeModalEl) return;
+        welcomeModalEl.classList.remove('is-open');
+        if (welcomeDontShowEl) {
+          try {
+            if (welcomeDontShowEl.checked) localStorage.setItem(WELCOME_SEEN_KEY, '1');
+            else localStorage.removeItem(WELCOME_SEEN_KEY);
+          } catch (_) {}
+        }
+        if (btnToggleHint) {
+          btnToggleHint.setAttribute('aria-expanded', 'false');
+          btnToggleHint.classList.remove('is-active');
+        }
+      }
+
+      if (btnWelcomeStart) btnWelcomeStart.addEventListener('click', closeWelcomeModal);
+      if (btnWelcomeClose) btnWelcomeClose.addEventListener('click', closeWelcomeModal);
+      if (welcomeModalEl) {
+        welcomeModalEl.addEventListener('click', (e) => {
+          if (e.target === welcomeModalEl) closeWelcomeModal();
+        });
+      }
+      if (btnToggleHint) {
         btnToggleHint.addEventListener('click', (e) => {
           e.stopPropagation();
-          const open = controlsHintEl.classList.toggle('is-open');
-          btnToggleHint.setAttribute('aria-expanded', String(open));
-          btnToggleHint.classList.toggle('is-active', open);
+          if (isWelcomeModalOpen()) closeWelcomeModal();
+          else openWelcomeModal();
         });
-        document.addEventListener('click', (e) => {
-          if (controlsHintEl.classList.contains('is-open') && !controlsHintEl.contains(e.target) && e.target !== btnToggleHint) {
-            controlsHintEl.classList.remove('is-open');
-            btnToggleHint.setAttribute('aria-expanded', 'false');
-            btnToggleHint.classList.remove('is-active');
-          }
+      }
+      const mEnvHelpBtn = document.getElementById('mEnvHelpBtn');
+      if (mEnvHelpBtn) {
+        mEnvHelpBtn.addEventListener('click', () => {
+          if (typeof setEnvPopoverOpen === 'function') setEnvPopoverOpen(false);
+          openWelcomeModal();
+        });
+      }
+      const mOvHelpBtn = document.getElementById('mOvHelpBtn');
+      if (mOvHelpBtn) {
+        mOvHelpBtn.addEventListener('click', () => {
+          if (typeof setEditOverflowOpen === 'function') setEditOverflowOpen(false);
+          openWelcomeModal();
         });
       }
       document.getElementById('selTrack0').addEventListener('click', () => { state.activeTrack = 0; syncControllerUI(); updateLiveHUD(); if (state.garageOpen) renderGarageUI(); });
@@ -17271,6 +17594,11 @@
         return true;
       };
       window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isWelcomeModalOpen()) {
+          e.preventDefault();
+          closeWelcomeModal();
+          return;
+        }
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         if (e.key === 'Escape') {
           const cm = document.getElementById('mobileConfirmModal');
@@ -18791,6 +19119,7 @@
       }
       function maybeShowTouchOnboarding(kind) {
         if (!mobileUIState.phase3Ready || !isMobileNativeUI()) return;
+        if (typeof isWelcomeModalOpen === 'function' && isWelcomeModalOpen()) return;
         if (isMobileLandscape() && kind === 'drive') return; // Keep Decision 3 = B pure scenic default
         const key = kind === 'build' ? PHASE3_KEYS.onboardBuild : PHASE3_KEYS.onboardDrive;
         let seen = false;
@@ -19612,7 +19941,13 @@
       });
       mobileUIState.phase3Ready = true;
       syncMobileBuilderPhase3();
-      setTimeout(() => maybeShowTouchOnboarding('drive'), 650);
+      let _welcomeSeen = false;
+      try { _welcomeSeen = localStorage.getItem(WELCOME_SEEN_KEY) === '1'; } catch (_) {}
+      if (!_welcomeSeen) {
+        setTimeout(() => openWelcomeModal(), 180);
+      } else {
+        setTimeout(() => maybeShowTouchOnboarding('drive'), 650);
+      }
 
       // =========================================================================
       // Train 3D Mesh QA Auditor & Deterministic Multi-Angle Camera Hook
