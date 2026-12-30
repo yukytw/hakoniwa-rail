@@ -6488,10 +6488,170 @@
           return tex;
         }
 
+        // Dedicated 1024x1024 High-Res Train Sign & Number Plate Atlas Pair (3x7 grid, 332x136 px/slot)
+        function createTrainSignAtlases() {
+          const S_SIZE = 1024;
+          const CELL_W = 340, CELL_H = 144, PAD = 4;
+          const SW = CELL_W - PAD * 2; // 332
+          const SH = CELL_H - PAD * 2; // 136
+          const sAlb = document.createElement('canvas');
+          sAlb.width = S_SIZE; sAlb.height = S_SIZE;
+          const ctx = sAlb.getContext('2d');
+          const sEmi = document.createElement('canvas');
+          sEmi.width = S_SIZE; sEmi.height = S_SIZE;
+          const ectx = sEmi.getContext('2d');
+
+          ctx.fillStyle = '#101216';
+          ctx.fillRect(0, 0, S_SIZE, S_SIZE);
+          ectx.fillStyle = '#000000';
+          ectx.fillRect(0, 0, S_SIZE, S_SIZE);
+
+          const jpFont = '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", sans-serif';
+          const serifJp = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Hiragino Kaku Gothic ProN", serif';
+
+          const drawHiLed = (col, row, mainTxt, subTxt, opts) => {
+            const x = col * CELL_W + PAD;
+            const y = row * CELL_H + PAD;
+            const w = SW, h = SH;
+            const inset = opts.inset != null ? opts.inset : 8;
+            const mainSz = opts.mainSz || (subTxt ? 58 : 74);
+            const subSz = opts.subSz || 21;
+            const fFam = opts.font || jpFont;
+            const fWeight = opts.weight || 'bold';
+
+            // Albedo
+            ctx.fillStyle = opts.frame || '#050608';
+            ctx.fillRect(x, y, w, h);
+            ctx.fillStyle = opts.bgAlb;
+            ctx.fillRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+            if (opts.borderAlb) {
+              ctx.strokeStyle = opts.borderAlb;
+              ctx.lineWidth = opts.borderW || 4.0;
+              ctx.strokeRect(x + inset + 3, y + inset + 3, w - (inset + 3) * 2, h - (inset + 3) * 2);
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = opts.mainAlb;
+            ctx.font = `${fWeight} ${mainSz}px ${fFam}`;
+            if (subTxt) {
+              ctx.fillText(mainTxt, x + w * 0.5, y + h * 0.39, w - inset * 2 - 16);
+              ctx.fillStyle = opts.subAlb || opts.mainAlb;
+              ctx.font = `bold ${subSz}px ${opts.subFont || 'sans-serif'}`;
+              ctx.fillText(subTxt, x + w * 0.5, y + h * 0.78, w - inset * 2 - 16);
+            } else {
+              ctx.fillText(mainTxt, x + w * 0.5, y + h * 0.52, w - inset * 2 - 16);
+            }
+
+            // Emissive
+            ectx.fillStyle = '#000000';
+            ectx.fillRect(x, y, w, h);
+            ectx.fillStyle = opts.bgEmi || '#000000';
+            ectx.fillRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+            if (opts.borderEmi) {
+              ectx.strokeStyle = opts.borderEmi;
+              ectx.lineWidth = opts.borderW || 4.0;
+              ectx.strokeRect(x + inset + 3, y + inset + 3, w - (inset + 3) * 2, h - (inset + 3) * 2);
+            }
+            ectx.textAlign = 'center';
+            ectx.textBaseline = 'middle';
+            ectx.fillStyle = opts.emMain || opts.mainAlb;
+            ectx.font = `${fWeight} ${mainSz}px ${fFam}`;
+            if (subTxt) {
+              ectx.fillText(mainTxt, x + w * 0.5, y + h * 0.39, w - inset * 2 - 16);
+              ectx.fillStyle = opts.emSub || opts.emMain || opts.mainAlb;
+              ectx.font = `bold ${subSz}px ${opts.subFont || 'sans-serif'}`;
+              ectx.fillText(subTxt, x + w * 0.5, y + h * 0.78, w - inset * 2 - 16);
+            } else {
+              ectx.fillText(mainTxt, x + w * 0.5, y + h * 0.52, w - inset * 2 - 16);
+            }
+          };
+
+          const drawHiPlate = (col, row, label, bgCol, borderCol, textCol, isBrass = false) => {
+            const x = col * CELL_W + PAD;
+            const y = row * CELL_H + PAD;
+            const w = SW, h = SH;
+            ctx.fillStyle = bgCol;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = borderCol;
+            ctx.lineWidth = 6.0;
+            ctx.strokeRect(x + 12, y + 12, w - 24, h - 24);
+            if (isBrass) {
+              ctx.fillStyle = borderCol;
+              for (const [rx, ry] of [[x + 28, y + 28], [x + w - 28, y + 28], [x + 28, y + h - 28], [x + w - 28, y + h - 28]]) {
+                ctx.beginPath(); ctx.arc(rx, ry, 5.5, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+            ctx.fillStyle = textCol;
+            ctx.font = isBrass ? 'bold 66px Georgia, serif' : 'bold 70px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, x + w * 0.5, y + h * 0.53, w - 44);
+          };
+
+          // Row 0: Express, Umeda/Central, Local
+          drawHiLed(0, 0, '特 急', null, { bgAlb: '#c81d25', bgEmi: '#d91e28', mainAlb: '#ffffff', emMain: '#ffffff', mainSz: 76 });
+          drawHiLed(1, 0, '箱庭中央', 'Hakoniwa Central', { bgAlb: '#07090d', borderAlb: '#2b303a', mainAlb: '#fff7e6', subAlb: '#fff7e6', emMain: '#fff0cc', emSub: '#fff0cc', mainSz: 58, subSz: 24 });
+          drawHiLed(2, 0, '普 通', null, { bgAlb: '#12161e', bgEmi: '#05070c', borderAlb: '#dce3ec', borderEmi: '#d0d8e4', mainAlb: '#f8fafc', emMain: '#ffffff', mainSz: 76 });
+
+          // Row 1: Kobe/Harbor, Takarazuka/Highland, Kyoto/Bamboo
+          drawHiLed(0, 1, '港灣三街', 'Harbor Town', { bgAlb: '#07090d', borderAlb: '#2b303a', mainAlb: '#f6f9ff', subAlb: '#f6f9ff', emMain: '#eef5ff', emSub: '#eef5ff', mainSz: 58, subSz: 23 });
+          drawHiLed(1, 1, '山岳高原', 'Highland', { bgAlb: '#07090d', borderAlb: '#2b303a', mainAlb: '#fff4de', subAlb: '#f59e0b', emMain: '#ffeed0', emSub: '#fbbf24', mainSz: 60, subSz: 24 });
+          drawHiLed(2, 1, '古都竹林', 'Bamboo Town', { bgAlb: '#07090d', borderAlb: '#2b303a', mainAlb: '#eefbf1', subAlb: '#4ade80', emMain: '#dfffe6', emSub: '#4ade80', mainSz: 52, subSz: 21 });
+
+          // Row 2: Shima-Enaga snow type/dest, maroon type
+          drawHiLed(0, 2, '雪 国', 'SNOW', { bgAlb: '#102642', borderAlb: '#4594cb', mainAlb: '#e8f6ff', subAlb: '#7cc7f4', emMain: '#6ec4fa', emSub: '#bfe6ff', mainSz: 60, subSz: 24 });
+          drawHiLed(1, 2, '白雪特急', 'SHIRAYUKI', { bgAlb: '#0b1322', borderAlb: '#2b6aa0', mainAlb: '#f4f9ff', subAlb: '#9bd2f8', emMain: '#f4f9ff', emSub: '#9bd2f8', mainSz: 58, subSz: 23 });
+          drawHiLed(2, 2, '特 別', 'SPECIAL', { bgAlb: '#3a0e16', borderAlb: '#d9ae5b', mainAlb: '#fde7a8', subAlb: '#f5f0e0', emMain: '#f7c95c', emSub: '#fff6dc', mainSz: 60, subSz: 24 });
+
+          // Row 3: Shima-Enaga maroon dest, Yokohama Bay, Seaside Park (crisp Showa enamel rollsign!)
+          drawHiLed(0, 3, 'エナガ号', 'SHIMA-ENAGA', { bgAlb: '#0b090d', borderAlb: '#d9ae5b', mainAlb: '#fff8e8', subAlb: '#f0cf86', emMain: '#fff8e8', emSub: '#f0cf86', mainSz: 56, subSz: 21 });
+          drawHiLed(1, 3, '海浜横浜', 'YOKOHAMA BAY', { bgAlb: '#0d1b33', borderAlb: '#94a3b8', mainAlb: '#eef5ff', subAlb: '#9ec5ff', emMain: '#f0f6ff', emSub: '#8cbdff', mainSz: 58, subSz: 21 });
+          drawHiLed(2, 3, '海岸公園', 'SEASIDE PARK', {
+            frame: '#3c301c',
+            inset: 7,
+            bgAlb: '#f2ecdc',
+            borderAlb: '#9e8650',
+            borderW: 4.5,
+            mainAlb: '#1b3526',
+            subAlb: '#364d3f',
+            bgEmi: '#665430',
+            emMain: '#0c1810',
+            emSub: '#1a2a20',
+            font: serifJp,
+            subFont: 'Georgia, serif',
+            mainSz: 60,
+            subSz: 22
+          });
+
+          // Row 4: Loop Central, 9000, 1000
+          drawHiLed(0, 4, '環状中央', 'CENTRAL LOOP', { bgAlb: '#0c1210', borderAlb: '#74b92e', mainAlb: '#eaffcf', subAlb: '#8ad63e', emMain: '#d9ffaa', emSub: '#7ed32b', mainSz: 58, subSz: 21 });
+          drawHiPlate(1, 4, '9000', '#36090f', 'rgba(232,235,240,0.68)', '#f4f6f9');
+          drawHiPlate(2, 4, '1000', '#36090f', 'rgba(232,235,240,0.68)', '#f4f6f9');
+
+          // Row 5: 1300, S-200, E-100
+          drawHiPlate(0, 5, '1300', '#36090f', 'rgba(232,235,240,0.68)', '#f4f6f9');
+          drawHiPlate(1, 5, 'S-200', '#1d3557', 'rgba(244,247,252,0.88)', '#f4f7fc');
+          drawHiPlate(2, 5, 'E-100', '#380910', '#f0cf86', '#fdf4db');
+
+          // Row 6: Y-200, C-300 (antique brass rivets), L-500
+          drawHiPlate(0, 6, 'Y-200', '#0f1f3b', '#cbd5e1', '#f1f5f9');
+          drawHiPlate(1, 6, 'C-300', '#385644', '#c2a467', '#f3eee0', true);
+          drawHiPlate(2, 6, 'L-500', '#1e242b', '#74b92e', '#ecfccb');
+
+          return {
+            signAlbTex: uploadTex(sAlb),
+            signEmiTex: uploadTex(sEmi)
+          };
+        }
+
+        const signAtlases = createTrainSignAtlases();
+
         return {
           albedoTex: uploadTex(albCan),
           emissiveTex: uploadTex(emiCan),
-          enagaTex: createEnagaTexture()
+          enagaTex: createEnagaTexture(),
+          signAlbTex: signAtlases.signAlbTex,
+          signEmiTex: signAtlases.signEmiTex
         };
       }
 
@@ -6642,6 +6802,8 @@
         uniform sampler2D uEmissiveTex;
         uniform sampler2D uShadowTex;
         uniform sampler2D uEnagaTex;
+        uniform sampler2D uSignAlbTex;
+        uniform sampler2D uSignEmiTex;
 
         uniform vec3 uCamPos;
         uniform vec3 uSunDir;
@@ -6755,7 +6917,10 @@
 
           vec3 texAlbedo;
           vec3 texEmissive;
-          if (vMat.w > 3.5) {
+          if (vMat.w > 4.5) {
+            texAlbedo = texture2D(uSignAlbTex, vUv).rgb;
+            texEmissive = texture2D(uSignEmiTex, vUv).rgb;
+          } else if (vMat.w > 3.5) {
             vec4 eTex = texture2D(uEnagaTex, vUv);
             if (eTex.a < 0.35) discard;
             texAlbedo = eTex.rgb;
@@ -7067,6 +7232,8 @@
         uEmissiveTex: gl.getUniformLocation(mainProg, 'uEmissiveTex'),
         uShadowTex: gl.getUniformLocation(mainProg, 'uShadowTex'),
         uEnagaTex: gl.getUniformLocation(mainProg, 'uEnagaTex'),
+        uSignAlbTex: gl.getUniformLocation(mainProg, 'uSignAlbTex'),
+        uSignEmiTex: gl.getUniformLocation(mainProg, 'uSignEmiTex'),
         uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
         uSunDir: gl.getUniformLocation(mainProg, 'uSunDir'),
         uSunColor: gl.getUniformLocation(mainProg, 'uSunColor'),
@@ -9000,32 +9167,38 @@
           ]
         }
       };
-      // Original Shima Enaga micro-decals packed inside the otherwise unused HAKONIWA_SIDE tile
-      const UV_LED_SNOW_TYPE  = getSubTileRect('HAKONIWA_SIDE',   4,   4, 124,  54);
-      const UV_LED_SNOW_DEST  = getSubTileRect('HAKONIWA_SIDE', 132,   4, 252,  54);
-      const UV_LED_ENAGA_TYPE = getSubTileRect('HAKONIWA_SIDE',   4,  62, 124, 112);
-      const UV_LED_ENAGA_DEST = getSubTileRect('HAKONIWA_SIDE', 132,  62, 252, 112);
-      const UV_NUM_S200       = getSubTileRect('HAKONIWA_SIDE',   4, 122,  92, 166);
-      const UV_NUM_E100       = getSubTileRect('HAKONIWA_SIDE', 100, 122, 188, 166);
+      // Dedicated 1024x1024 High-Res Train Sign & Number Plate Atlas (3x7 grid, 340x144 cell, 2px inner safety margin)
+      const signSlotRect = (col, row) => [
+        (col * 340 + 6) / 1024,
+        (row * 144 + 6) / 1024,
+        (col * 340 + 334) / 1024,
+        (row * 144 + 138) / 1024
+      ];
+      const UV_LED_SNOW_TYPE  = signSlotRect(0, 2);
+      const UV_LED_SNOW_DEST  = signSlotRect(1, 2);
+      const UV_LED_ENAGA_TYPE = signSlotRect(2, 2);
+      const UV_LED_ENAGA_DEST = signSlotRect(0, 3);
+      const UV_NUM_S200       = signSlotRect(1, 5);
+      const UV_NUM_E100       = signSlotRect(2, 5);
       const UV_CREST_SNOW     = getSubTileRect('HAKONIWA_SIDE', 196, 122, 252, 178);
       const UV_CREST_ENAGA    = getSubTileRect('HAKONIWA_SIDE',   4, 178,  60, 234);
-      const UV_LED_YNB_DEST   = getSubTileRect('HAKONIWA_SIDE',  66, 182, 126, 210);
-      const UV_LED_SEA_DEST   = getSubTileRect('HAKONIWA_SIDE', 130, 182, 190, 210);
-      const UV_LED_LOOP_DEST  = getSubTileRect('HAKONIWA_SIDE', 194, 182, 252, 210);
-      const UV_NUM_Y200       = getSubTileRect('HAKONIWA_SIDE',  66, 214, 118, 244);
-      const UV_NUM_C300       = getSubTileRect('HAKONIWA_SIDE', 122, 214, 174, 244);
-      const UV_NUM_L500       = getSubTileRect('HAKONIWA_SIDE', 178, 214, 230, 244);
+      const UV_LED_YNB_DEST   = signSlotRect(1, 3);
+      const UV_LED_SEA_DEST   = signSlotRect(2, 3);
+      const UV_LED_LOOP_DEST  = signSlotRect(0, 4);
+      const UV_NUM_Y200       = signSlotRect(0, 6);
+      const UV_NUM_C300       = signSlotRect(1, 6);
+      const UV_NUM_L500       = signSlotRect(2, 6);
       const UV_HAKONIWA_CAB = getTileRect('HAKONIWA_CAB');
-      const UV_LED_EXPRESS  = getSubTileRect('HAKONIWA_CAB',   4,   7, 124,  57);
-      const UV_LED_UMEDA    = getSubTileRect('HAKONIWA_CAB', 132,   7, 252,  57);
-      const UV_LED_LOCAL    = getSubTileRect('HAKONIWA_CAB',   4,  71, 124, 121);
-      const UV_LED_KOBE     = getSubTileRect('HAKONIWA_CAB', 132,  71, 252, 121);
+      const UV_LED_EXPRESS  = signSlotRect(0, 0);
+      const UV_LED_UMEDA    = signSlotRect(1, 0);
+      const UV_LED_LOCAL    = signSlotRect(2, 0);
+      const UV_LED_KOBE     = signSlotRect(0, 1);
       const UV_HAKONIWA_CREST = getSubTileRect('HAKONIWA_CAB',   4, 132,  60, 188);
-      const UV_NUM_9000     = getSubTileRect('HAKONIWA_CAB',  68, 138, 156, 182);
-      const UV_NUM_1000     = getSubTileRect('HAKONIWA_CAB', 164, 138, 252, 182);
-      const UV_LED_TAKARAZUKA = getSubTileRect('SIGN_BOARD',  44, 142, 164, 192);
-      const UV_LED_KYOTO      = getSubTileRect('SIGN_BOARD',  44, 198, 164, 248);
-      const UV_NUM_1300       = getSubTileRect('SIGN_BOARD', 170, 146, 248, 190);
+      const UV_NUM_9000     = signSlotRect(1, 4);
+      const UV_NUM_1000     = signSlotRect(2, 4);
+      const UV_LED_TAKARAZUKA = signSlotRect(1, 1);
+      const UV_LED_KYOTO      = signSlotRect(2, 1);
+      const UV_NUM_1300       = signSlotRect(0, 5);
       const UV_LED_HEADLAMP = getSubTileRect('HAKONIWA_CAB',   4, 196, 124, 252);
       const UV_LAMP_LOWER   = getSubTileRect('HAKONIWA_CAB', 132, 196, 252, 252);
       const UV_SIGN_BOARD    = getTileRect('SIGN_BOARD');
@@ -13363,7 +13536,8 @@
 
           // 3D Side Full-Color LED Destination Indicator Box (centered in Door2 header)
           addBoxL(xTrim, 0.654, 0.0, 0.004, 0.018, 0.105, [0.08, 0.09, 0.11], MAT_STEEL);
-          const sideLedMat = [0.2, 0, lightsOn ? 1.15 : 0.08, 0];
+          const MAT_TRAIN_SIGN = [MAT_STEEL[0], 0, 0, 5.0];
+          const sideLedMat = [0.2, 0, lightsOn ? 1.15 : 0.08, 5.0];
           const xLedOut = xTrim + sx * 0.005;
           if (sx > 0) {
             sideQuad(0.640,  0.005, 0.668,  0.098, xLedOut, [1, 1, 1], sideLedMat, typeUV);
@@ -13382,20 +13556,20 @@
             // Upright non-mirrored car number plate placed in clean lower pocket on BOTH sides
             const xNum = sx * (w + 0.0042);
             const [zMid0, zMid1] = ord(cabDir * 0.968, cabDir * 1.108);
-            sideQuad(0.242, zMid0, 0.284, zMid1, xNum, [1, 1, 1], MAT_STEEL, numUV);
+            sideQuad(0.242, zMid0, 0.284, zMid1, xNum, [1, 1, 1], MAT_TRAIN_SIGN, numUV);
             // Keep top-right header clean on Shima Enaga wraps ("SNOW-FAIRY" / "WINTER EDITION")
             if (false) {
               const [zTop0, zTop1] = ord(cabDir * -1.890, cabDir * -1.750);
-              sideQuad(0.640, zTop0, 0.672, zTop1, xNum, [1, 1, 1], MAT_STEEL, numUV);
+              sideQuad(0.640, zTop0, 0.672, zTop1, xNum, [1, 1, 1], MAT_TRAIN_SIGN, numUV);
             }
           } else {
             if (!isCustomTheme) {
               sideQuad(0.258, -0.030, 0.314, 0.030, xTrim + sx * 0.004, [1, 1, 1], MAT_STEEL, crestUV);
-              sideQuad(0.264, -0.680, 0.306, -0.560, xTrim + sx * 0.004, [1, 1, 1], MAT_STEEL, numUV);
+              sideQuad(0.264, -0.680, 0.306, -0.560, xTrim + sx * 0.004, [1, 1, 1], MAT_TRAIN_SIGN, numUV);
             } else {
               const numY0 = isLoop ? 0.312 : (isSeaside ? 0.256 : 0.264);
               const numY1 = numY0 + 0.044;
-              sideQuad(numY0, -0.710, numY1, -0.550, xTrim + sx * 0.004, [1, 1, 1], MAT_STEEL, numUV);
+              sideQuad(numY0, -0.710, numY1, -0.550, xTrim + sx * 0.004, [1, 1, 1], MAT_TRAIN_SIGN, numUV);
               // Compute exact non-door body spans so recessed door grooves stay crisp & 3D
               const sortedDoors = [...doorRanges].sort((a, b) => a[0] - b[0]);
               const bodySpans = [];
@@ -14106,9 +14280,9 @@
             noseQuad(-0.028, 0.296, 0.028, 0.352, 0.011, [1.0, 1.0, 1.0], MAT_STEEL, UV_HAKONIWA_CREST);
           }
           if (isYNB) {
-            noseQuad(-0.022, 0.362, 0.066, 0.398, 0.008, [1.0, 1.0, 1.0], MAT_STEEL, numUV);
+            noseQuad(-0.022, 0.362, 0.066, 0.398, 0.008, [1.0, 1.0, 1.0], [MAT_STEEL[0], 0, 0, 5.0], numUV);
           } else {
-            noseQuad(-0.048, 0.214, 0.048, 0.258, 0.011, [1.0, 1.0, 1.0], MAT_STEEL, numUV);
+            noseQuad(-0.048, 0.214, 0.048, 0.258, 0.011, [1.0, 1.0, 1.0], [MAT_STEEL[0], 0, 0, 5.0], numUV);
           }
 
           // 7d. 3D Windshield Wipers (matched to 2-pane vs 3-pane vs panoramic glass!)
@@ -14131,7 +14305,7 @@
 
           // 7e. Destination Displays: single nostalgic cream enamel rollsign on C-300 (NO modern blue LED!), centered upper LEDs on Y-200
           if (isSeaside) {
-            const signMat = [0.22, 0, lightsOn ? 0.58 : 0.04, 0];
+            const signMat = [0.22, 0, lightsOn ? 0.58 : 0.04, 5.0];
             // Single classic hanging destination board perched cleanly inside right upper pane
             noseQuad(0.068, 0.578, 0.218, 0.640, -0.003, [1.0, 1.0, 1.0], signMat, destUV);
             // Brass sign frame bracket bars holding rollsign from top lintel
@@ -14139,11 +14313,11 @@
             // Classic round vintage route disc silhouette above center divider on apron brow
             addBoxL(0, 0.692, zNose(0, 0.692) + endSign * (visorOut + 0.002), 0.195, 0.005, 0.006, [172 / 255, 148 / 255, 98 / 255], MAT_STEEL);
           } else if (isYNB) {
-            const ledMat = [0.22, 0, lightsOn ? 1.15 : 0.08, 0];
+            const ledMat = [0.22, 0, lightsOn ? 1.15 : 0.08, 5.0];
             noseQuad(-0.155, 0.626, -0.025, 0.674, -0.004, [1.0, 1.0, 1.0], ledMat, typeUV);
             noseQuad(-0.015, 0.626,  0.155, 0.674, -0.004, [1.0, 1.0, 1.0], ledMat, destUV);
           } else {
-            const ledMat = [0.22, 0, lightsOn ? 1.15 : 0.08, 0];
+            const ledMat = [0.22, 0, lightsOn ? 1.15 : 0.08, 5.0];
             noseQuad(-0.228, 0.588, -0.106, 0.638, -0.004, [1.0, 1.0, 1.0], ledMat, typeUV);
             noseQuad( 0.106, 0.588,  0.228, 0.638, -0.004, [1.0, 1.0, 1.0], ledMat, destUV);
           }
@@ -18638,8 +18812,7 @@
       // =========================================================================
       function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
-        const isMobilePerf = isMobileNativeUI();
-        const dpr = Math.min(window.devicePixelRatio || 1, isMobilePerf ? 1.5 : 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = Math.max(1, Math.floor(rect.width * dpr));
         const h = Math.max(1, Math.floor(rect.height * dpr));
         if (canvas.width !== w || canvas.height !== h) {
@@ -19043,6 +19216,14 @@
         gl.activeTexture(gl.TEXTURE4);
         gl.bindTexture(gl.TEXTURE_2D, atlases.enagaTex);
         gl.uniform1i(mainLoc.uEnagaTex, 4);
+
+        gl.activeTexture(gl.TEXTURE5);
+        gl.bindTexture(gl.TEXTURE_2D, atlases.signAlbTex);
+        gl.uniform1i(mainLoc.uSignAlbTex, 5);
+
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, atlases.signEmiTex);
+        gl.uniform1i(mainLoc.uSignEmiTex, 6);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, tableVBO);
         bindMainAttribs();

@@ -1,5 +1,5 @@
 /* Hakoniwa Rail PWA Service Worker */
-const CACHE_NAME = 'hakoniwa-rail-v1';
+const CACHE_NAME = 'hakoniwa-rail-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
