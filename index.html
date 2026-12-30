@@ -7252,6 +7252,100 @@
         }
       `;
 
+      // Translucent Reflective Train Window Glazing Shader (Schlick Fresnel + showcase light-bar reflection)
+      const GLASS_VS = `
+        precision highp float;
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec3 aCol;
+        attribute vec4 aMat; // x: base daylight opacity, y: reflection multiplier
+
+        uniform mat4 uViewProj;
+        uniform vec3 uCamPos;
+
+        varying vec3 vWorldPos;
+        varying vec3 vNorm;
+        varying vec3 vCol;
+        varying vec4 vMat;
+        varying float vCamDist;
+
+        void main() {
+          vWorldPos = aPos;
+          vNorm = aNorm;
+          vCol = aCol;
+          vMat = aMat;
+          vCamDist = length(uCamPos - aPos);
+          gl_Position = uViewProj * vec4(aPos, 1.0);
+        }
+      `;
+
+      const GLASS_FS = `
+        precision highp float;
+        varying vec3 vWorldPos;
+        varying vec3 vNorm;
+        varying vec3 vCol;
+        varying vec4 vMat;
+        varying float vCamDist;
+
+        uniform vec3 uCamPos;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uAmbientTop;
+        uniform vec3 uSkyTop;
+        uniform vec3 uSkyBottom;
+        uniform vec3 uFogColor;
+        uniform float uNightFactor;
+        uniform float uSnowFactor;
+        uniform float uInteriorLights;
+        uniform vec2 uViewportSize;
+
+        vec3 acesToneMap(vec3 x) {
+          const float a = 2.51;
+          const float b = 0.03;
+          const float c = 2.43;
+          const float d = 0.59;
+          const float e = 0.14;
+          return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+        }
+
+        void main() {
+          vec3 N = normalize(vNorm);
+          vec3 V = normalize(uCamPos - vWorldPos);
+          vec3 L = normalize(uSunDir);
+          vec3 H = normalize(L + V);
+          vec3 R = reflect(-V, N);
+
+          // Schlick Fresnel grazing reflectance
+          float ndotv = max(dot(N, V), 0.0);
+          float fres = pow(1.0 - ndotv, 3.0);
+
+          // Sky & indoor showcase ceiling light-bar reflection
+          vec3 envRefl = mix(uSkyBottom * 0.72, uSkyTop * 1.18, smoothstep(-0.22, 0.65, R.y));
+          float studioBar = smoothstep(0.16, 0.42, R.y) * smoothstep(0.84, 0.48, R.y) * mix(0.42, 0.14, uNightFactor);
+          float diagSheen = 0.08 * (0.5 + 0.5 * sin(vWorldPos.x * 2.2 + vWorldPos.z * 2.2 + vWorldPos.y * 5.0)) * mix(1.0, 0.35, uNightFactor);
+          float spec = pow(max(dot(N, H), 0.0), 130.0) * mix(1.15, 0.45, uNightFactor);
+
+          // Day vs night transmittance (when interior lights are ON at night, glass lets warm cabin glow shine through!)
+          float nightAlphaScale = mix(0.76, 0.38, uInteriorLights);
+          float baseAlpha = vMat.x * mix(1.0, nightAlphaScale, uNightFactor);
+          float reflWeight = vMat.y * (0.14 + 0.72 * fres) * mix(1.0, 0.55, uNightFactor);
+          float alpha = clamp(baseAlpha + fres * mix(0.44, 0.22, uNightFactor) * vMat.y + spec * 0.52, 0.04, 0.90);
+
+          vec3 reflCol = envRefl + vec3(0.98, 0.96, 0.92) * (studioBar + diagSheen);
+          vec3 tintLit = vCol * mix(uAmbientTop * 0.9 + uSunColor * 0.35, vec3(0.14, 0.18, 0.26), uNightFactor);
+          vec3 col = mix(tintLit, reflCol, clamp(reflWeight, 0.0, 0.82)) + uSunColor * spec;
+
+          float fogFactor = smoothstep(48.0, 120.0, vCamDist);
+          col = mix(col, uFogColor, fogFactor * mix(0.42, 0.56, uSnowFactor));
+          col = acesToneMap(col * 1.08);
+          vec2 screenUv = gl_FragCoord.xy / max(uViewportSize, vec2(1.0));
+          vec2 dv = screenUv - vec2(0.5);
+          float vig = 1.0 - dot(dv, dv) * mix(0.36, 0.54, uNightFactor);
+          col *= clamp(vig, 0.55, 1.0);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
       function compileShader(type, src) {
         const sh = gl.createShader(type);
         gl.shaderSource(sh, src);
@@ -7273,7 +7367,7 @@
         return prog;
       }
 
-      let shadowProg, bgProg, mainProg, overlayProg, snowProg, steamProg;
+      let shadowProg, bgProg, mainProg, overlayProg, snowProg, steamProg, glassProg;
       try {
         shadowProg = createProgram(SHADOW_VS, SHADOW_FS);
         bgProg = createProgram(BG_VS, BG_FS);
@@ -7281,6 +7375,7 @@
         overlayProg = createProgram(OVERLAY_VS, OVERLAY_FS);
         snowProg = createProgram(SNOW_VS, SNOW_FS);
         steamProg = createProgram(STEAM_VS, STEAM_FS);
+        glassProg = createProgram(GLASS_VS, GLASS_FS);
       } catch (err) {
         console.error(err);
         showWebGLError('WebGL 著色器編譯失敗：' + err.message);
@@ -7366,6 +7461,25 @@
         uViewProj: gl.getUniformLocation(steamProg, 'uViewProj'),
         uViewportHeight: gl.getUniformLocation(steamProg, 'uViewportHeight'),
         uNightFactor: gl.getUniformLocation(steamProg, 'uNightFactor')
+      };
+
+      const glassLoc = {
+        aPos: gl.getAttribLocation(glassProg, 'aPos'),
+        aNorm: gl.getAttribLocation(glassProg, 'aNorm'),
+        aCol: gl.getAttribLocation(glassProg, 'aCol'),
+        aMat: gl.getAttribLocation(glassProg, 'aMat'),
+        uViewProj: gl.getUniformLocation(glassProg, 'uViewProj'),
+        uCamPos: gl.getUniformLocation(glassProg, 'uCamPos'),
+        uSunDir: gl.getUniformLocation(glassProg, 'uSunDir'),
+        uSunColor: gl.getUniformLocation(glassProg, 'uSunColor'),
+        uAmbientTop: gl.getUniformLocation(glassProg, 'uAmbientTop'),
+        uSkyTop: gl.getUniformLocation(glassProg, 'uSkyTop'),
+        uSkyBottom: gl.getUniformLocation(glassProg, 'uSkyBottom'),
+        uFogColor: gl.getUniformLocation(glassProg, 'uFogColor'),
+        uNightFactor: gl.getUniformLocation(glassProg, 'uNightFactor'),
+        uSnowFactor: gl.getUniformLocation(glassProg, 'uSnowFactor'),
+        uInteriorLights: gl.getUniformLocation(glassProg, 'uInteriorLights'),
+        uViewportSize: gl.getUniformLocation(glassProg, 'uViewportSize')
       };
 
       const STEAM_MAX = 80;
@@ -10560,6 +10674,8 @@
 
       const dynBuilder = new MeshBuilder(524288);
       const dynVBO = gl.createBuffer();
+      const glassBuilder = new MeshBuilder(65536);
+      const glassVBO = gl.createBuffer();
 
       // =========================================================================
       // 6b. Modular Puzzle-Grid Diorama System (1 grid cell = 1.0 x 1.0 = 1 tree)
@@ -13170,7 +13286,7 @@
       const COL_MAHOGANY     = [0.22, 0.095, 0.048]; // Rich classic Hakoniwa mahogany woodgrain
       const COL_OLIVE_SEAT   = [0.15, 0.24, 0.075];  // Rich deep velvety Hakoniwa Golden Olive plush seats
 
-      function buildTrainCar(mb, radius, sCenter, runSign, travelDir, isFrontEnd, isRearEnd, isExpress, hasPantograph, interiorOn, lightsOn, unusedLivery = '', enagaLine = '', styleTheme = '') {
+      function buildTrainCar(mb, radius, sCenter, runSign, travelDir, isFrontEnd, isRearEnd, isExpress, hasPantograph, interiorOn, lightsOn, unusedLivery = '', enagaLine = '', styleTheme = '', glassMb = null) {
         const isOriginal = false;
         const kUvs = null;
         const isEnaga = !!enagaLine && !!ENAGA_UVS[enagaLine];
@@ -13378,6 +13494,25 @@
           const pa = toW(a[0], a[1], a[2]), pb = toW(b[0], b[1], b[2]);
           const pc = toW(c[0], c[1], c[2]), pd = toW(d[0], d[1], d[2]);
           mb.pushQuadUV(pa[0], pa[1], pa[2], pb[0], pb[1], pb[2], pc[0], pc[1], pc[2], pd[0], pd[1], pd[2], col, toTrainMat(mat), uv);
+        };
+        // Authentic UV/IR-cut tinted polycarbonate glazing parameters per train archetype
+        const glassTint = isYNB ? [0.06, 0.11, 0.18]
+          : (isLoop ? [0.09, 0.16, 0.15]
+          : (isEnagaSnow ? [0.12, 0.18, 0.25]
+          : ((isSeaside || isSteam) ? [0.14, 0.16, 0.17] : [0.10, 0.16, 0.18])));
+        const glassAlpha = isYNB ? 0.56
+          : (isLoop ? 0.50
+          : (isEnagaSnow ? 0.46
+          : ((isSeaside || isSteam) ? 0.40 : 0.47)));
+        const glassRefl = isYNB ? 1.15
+          : (isLoop ? 1.05
+          : (isEnagaSnow ? 1.05
+          : ((isSeaside || isSteam) ? 1.0 : 1.08)));
+        const addGlassQuadL = (a, b, c, d, baseAlpha = glassAlpha, reflMul = glassRefl) => {
+          if (!glassMb) return;
+          const pa = toW(a[0], a[1], a[2]), pb = toW(b[0], b[1], b[2]);
+          const pc = toW(c[0], c[1], c[2]), pd = toW(d[0], d[1], d[2]);
+          glassMb.pushQuadUV(pa[0], pa[1], pa[2], pb[0], pb[1], pb[2], pc[0], pc[1], pc[2], pd[0], pd[1], pd[2], glassTint, [baseAlpha, reflMul, 0, 0], UV_WHITE);
         };
 
         const w = CAR_HALF_W;
@@ -13844,8 +13979,10 @@
             addBoxL(xW, 0.822, -0.36, 0.010, 0.050, 0.31, COL_SL_BLACK, MAT_HAKONIWA);
             addBoxL(xW, 0.665, -0.085, 0.010, 0.112, 0.035, COL_SL_BLACK, MAT_HAKONIWA);
             addBoxL(xW, 0.665, -0.625, 0.010, 0.112, 0.045, COL_SL_BLACK, MAT_HAKONIWA);
-            // Warm cab window pane + brass frame + sliding double-sash mullion + arm-rest sill
+            // Warm cab window pane + translucent glass overlay + brass frame + sliding double-sash mullion + arm-rest sill
             addBoxL(sx * 0.246, 0.665, -0.355, 0.004, 0.104, 0.225, cabWinCol, cabWinMat);
+            if (sx > 0) addGlassQuadL([0.2535, 0.566, -0.132], [0.2535, 0.566, -0.578], [0.2535, 0.764, -0.578], [0.2535, 0.764, -0.132], 0.22, 1.15);
+            else        addGlassQuadL([-0.2535, 0.566, -0.578], [-0.2535, 0.566, -0.132], [-0.2535, 0.764, -0.132], [-0.2535, 0.764, -0.578], 0.22, 1.15);
             addBoxL(sx * 0.260, 0.560, -0.355, 0.006, 0.008, 0.232, COL_SL_BRASS, MAT_STEEL);
             addBoxL(sx * 0.260, 0.770, -0.355, 0.005, 0.008, 0.232, COL_SL_BRASS, MAT_STEEL);
             addBoxL(sx * 0.260, 0.665, -0.355, 0.005, 0.104, 0.008, COL_SL_BRASS, MAT_STEEL);
@@ -14034,6 +14171,11 @@
           const xTrim = sx * (w + 0.003);
           const wallHalfT = 0.009;
           const xSkin = sx * (w - wallHalfT);
+          const xPane = sx * (w - 0.0045);
+          const sideGlassQuad = (y0, z0, y1, z1, xPos = xPane, baseAlpha = glassAlpha, reflMul = glassRefl) => {
+            if (sx > 0) addGlassQuadL([xPos, y0, z1], [xPos, y0, z0], [xPos, y1, z0], [xPos, y1, z1], baseAlpha, reflMul);
+            else        addGlassQuadL([xPos, y0, z0], [xPos, y0, z1], [xPos, y1, z1], [xPos, y1, z0], baseAlpha, reflMul);
+          };
 
           // Lower continuous waist body + upper header + roof fascia
           addBoxL(xSkin, (yBot + ySill) * 0.5, 0, wallHalfT, (ySill - yBot) * 0.5, L, colBody, MAT_HAKONIWA);
@@ -14068,6 +14210,10 @@
             addBoxL(xDoor, (dWinBot + dWinTop) * 0.5, dz, 0.006, (dWinTop - dWinBot) * 0.5, 0.014, colDoorUpper, MAT_HAKONIWA);
             addBoxL(xDoor, (dWinBot + dWinTop) * 0.5, dz - doorHW + 0.012, 0.006, (dWinTop - dWinBot) * 0.5, 0.012, colDoorUpper, MAT_HAKONIWA);
             addBoxL(xDoor, (dWinBot + dWinTop) * 0.5, dz + doorHW - 0.012, 0.006, (dWinTop - dWinBot) * 0.5, 0.012, colDoorUpper, MAT_HAKONIWA);
+            // Translucent reflective glazing panes inside left & right door window cutouts
+            const xDoorGlass = sx * (w - 0.007);
+            sideGlassQuad(dWinBot + 0.003, dz - doorHW + 0.023, dWinTop - 0.003, dz - 0.013, xDoorGlass);
+            sideGlassQuad(dWinBot + 0.003, dz + 0.013, dWinTop - 0.003, dz + doorHW - 0.023, xDoorGlass);
             // Twin door window stainless sashes
             for (const subZ of [dz - doorHW * 0.49, dz + doorHW * 0.49]) {
               addBoxL(xDoor + sx * 0.003, dWinBot, subZ, 0.004, 0.004, doorHW * 0.36, colSash, MAT_STEEL);
@@ -14117,6 +14263,7 @@
             : [[-0.945, -0.310], [0.310, 0.945]];
           for (const [z0, z1] of mainBays) {
             const zc = (z0 + z1) * 0.5, hz = (z1 - z0) * 0.5;
+            sideGlassQuad(ySill + 0.004, z0 + 0.004, yHead - 0.004, z1 - 0.004, xPane);
             const winFrameCol = (isYNB || isLoop) ? [0.10, 0.12, 0.15] : colSash;
             const winFrameMat = (isYNB || isLoop) ? MAT_MATTE : MAT_STEEL;
             // 3D top/bottom/side outer window bezel
@@ -14197,6 +14344,7 @@
             // Coupled EndBay 2-unit passenger window
             const [ez0, ez1] = ord(cabDir * -1.948, cabDir * -1.554);
             const ezc = (ez0 + ez1) * 0.5, ehz = (ez1 - ez0) * 0.5;
+            sideGlassQuad(ySill + 0.004, ez0 + 0.004, yHead - 0.004, ez1 - 0.004, xPane);
             addBoxL(xTrim, ySill + 0.004, ezc, 0.004, 0.005, ehz, colSash, MAT_STEEL);
             addBoxL(xTrim, yHead - 0.004, ezc, 0.004, 0.005, ehz, colSash, MAT_STEEL);
             addBoxL(xTrim, (ySill + yHead) * 0.5, ez0 + 0.004, 0.004, (yHead - ySill) * 0.5, 0.004, colSash, MAT_STEEL);
@@ -14206,6 +14354,7 @@
           } else {
             for (const [ez0, ez1] of [[-1.948, -1.554], [1.554, 1.948]]) {
               const ezc = (ez0 + ez1) * 0.5, ehz = (ez1 - ez0) * 0.5;
+              sideGlassQuad(ySill + 0.004, ez0 + 0.004, yHead - 0.004, ez1 - 0.004, xPane);
               addBoxL(xTrim, ySill + 0.004, ezc, 0.004, 0.005, ehz, colSash, MAT_STEEL);
               addBoxL(xTrim, yHead - 0.004, ezc, 0.004, 0.005, ehz, colSash, MAT_STEEL);
               addBoxL(xTrim, (ySill + yHead) * 0.5, ez0 + 0.004, 0.004, (yHead - ySill) * 0.5, 0.004, colSash, MAT_STEEL);
@@ -14751,6 +14900,16 @@
           noseQuad(-0.238, yWinTop - 0.008,  0.238, yWinTop,         0.006, wfCol, wfMat);
           noseQuad(-0.238, yWinBot + 0.007, -0.231, yWinTop - 0.008, 0.006, wfCol, wfMat);
           noseQuad( 0.231, yWinBot + 0.007,  0.238, yWinTop - 0.008, 0.006, wfCol, wfMat);
+          // Subtle reflective outer glazing pane over cab windshield (behind frame/stiles/wipers, clear of plushie & LEDs)
+          {
+            const zbG = endSign * -0.0028;
+            const ga = [-0.231, yWinBot + 0.007, zNose(-0.231, yWinBot + 0.007) + zbG];
+            const gb = [ 0.231, yWinBot + 0.007, zNose( 0.231, yWinBot + 0.007) + zbG];
+            const gc = [ 0.231, yWinTop - 0.008, zNose( 0.231, yWinTop - 0.008) + zbG];
+            const gd = [-0.231, yWinTop - 0.008, zNose(-0.231, yWinTop - 0.008) + zbG];
+            if (endSign > 0) addGlassQuadL(ga, gb, gc, gd, 0.09, 1.10);
+            else             addGlassQuadL(gb, ga, gd, gc, 0.09, 1.10);
+          }
 
           // Front cab mask accents for loop_green (obsidian mask + solid lime border) & yokohama_navy (rounded bottom corners)
           if (isLoop) {
@@ -15281,6 +15440,7 @@
 
       function buildDynamicScene() {
         dynBuilder.reset();
+        glassBuilder.reset();
         const isClosed = activeTrackMeta.isClosed;
 
         for (const tr of state.trains) {
@@ -15296,7 +15456,7 @@
             buildTrainCar(
               dynBuilder, tr.lane, sCar, tr.runSign, travelDir,
               c === 0, c === 2, tr.isExpress, (c === 0 || c === 2),
-              state.interiorLights, state.headLights, '', tr.enagaLivery || '', tr.styleTheme || ''
+              state.interiorLights, state.headLights, '', tr.enagaLivery || '', tr.styleTheme || '', glassBuilder
             );
           }
           const leadIdx = travelDir >= 0 ? 0 : 2;
@@ -19918,6 +20078,31 @@
         }
       }
 
+      function bindGlassAttribs() {
+        const stride = FLOATS_PER_VERTEX * 4;
+        gl.disableVertexAttribArray(0);
+        gl.disableVertexAttribArray(1);
+        gl.disableVertexAttribArray(2);
+        gl.disableVertexAttribArray(3);
+        gl.disableVertexAttribArray(4);
+        if (glassLoc.aPos >= 0) {
+          gl.enableVertexAttribArray(glassLoc.aPos);
+          gl.vertexAttribPointer(glassLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+        }
+        if (glassLoc.aNorm >= 0) {
+          gl.enableVertexAttribArray(glassLoc.aNorm);
+          gl.vertexAttribPointer(glassLoc.aNorm, 3, gl.FLOAT, false, stride, 12);
+        }
+        if (glassLoc.aCol >= 0) {
+          gl.enableVertexAttribArray(glassLoc.aCol);
+          gl.vertexAttribPointer(glassLoc.aCol, 3, gl.FLOAT, false, stride, 32);
+        }
+        if (glassLoc.aMat >= 0) {
+          gl.enableVertexAttribArray(glassLoc.aMat);
+          gl.vertexAttribPointer(glassLoc.aMat, 4, gl.FLOAT, false, stride, 44);
+        }
+      }
+
       function updateSteamParticles(dt) {
         const clampedDt = Math.min(0.08, Math.max(0.0, dt));
         // Advance & prune existing puffs
@@ -20059,11 +20244,17 @@
 
         const dynVerts = buildDynamicScene();
         const dynCount = dynVerts.length / FLOATS_PER_VERTEX;
+        const glassVerts = glassBuilder.getSlice();
+        const glassCount = glassVerts.length / FLOATS_PER_VERTEX;
         const steamCount = updateSteamParticles(dt);
 
         // Upload dynamic buffer once
         gl.bindBuffer(gl.ARRAY_BUFFER, dynVBO);
         gl.bufferData(gl.ARRAY_BUFFER, dynVerts, gl.DYNAMIC_DRAW);
+        if (glassCount > 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, glassVBO);
+          gl.bufferData(gl.ARRAY_BUFFER, glassVerts, gl.DYNAMIC_DRAW);
+        }
         if (steamCount > 0) {
           gl.bindBuffer(gl.ARRAY_BUFFER, steamVBO);
           gl.bufferData(gl.ARRAY_BUFFER, steamUpload.subarray(0, steamCount * 5), gl.DYNAMIC_DRAW);
@@ -20275,6 +20466,42 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, dynVBO);
         bindMainAttribs();
         gl.drawArrays(gl.TRIANGLES, 0, dynCount);
+
+        // 2b-glass: Translucent reflective train window glazing (hidden in 2D blueprint mode)
+        if (glassCount > 0 && !(state.editMode && state.blueprintView)) {
+          gl.useProgram(glassProg);
+          gl.uniformMatrix4fv(glassLoc.uViewProj, false, viewProj);
+          gl.uniform3fv(glassLoc.uCamPos, currentCamPos);
+          gl.uniform3fv(glassLoc.uSunDir, lDir);
+          gl.uniform3fv(glassLoc.uSunColor, light.sunCol);
+          gl.uniform3fv(glassLoc.uAmbientTop, light.ambTop);
+          gl.uniform3fv(glassLoc.uSkyTop, light.skyTop);
+          gl.uniform3fv(glassLoc.uSkyBottom, light.skyBot);
+          gl.uniform3fv(glassLoc.uFogColor, light.fogCol);
+          gl.uniform1f(glassLoc.uNightFactor, state.nightFactor);
+          gl.uniform1f(glassLoc.uSnowFactor, snowEase);
+          gl.uniform1f(glassLoc.uInteriorLights, state.interiorLights ? 1.0 : 0.0);
+          gl.uniform2f(glassLoc.uViewportSize, canvas.width, canvas.height);
+
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthMask(false);
+          gl.enable(gl.CULL_FACE);
+          gl.cullFace(gl.BACK);
+          gl.enable(gl.BLEND);
+          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, glassVBO);
+          bindGlassAttribs();
+          gl.drawArrays(gl.TRIANGLES, 0, glassCount);
+
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+          gl.disableVertexAttribArray(0);
+          gl.disableVertexAttribArray(1);
+          gl.disableVertexAttribArray(2);
+          gl.disableVertexAttribArray(3);
+          gl.disableVertexAttribArray(4);
+        }
 
         // 2b-snow: GPU-animated 3D falling snowflakes (hidden cleanly in 2D blueprint mode)
         if (snowEase > 0.002 && !(state.editMode && state.blueprintView)) {
