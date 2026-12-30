@@ -6,6 +6,12 @@
   <title>箱庭鐵道 Hakoniwa Rail · 1:150 微縮 N 規模擬器</title>
   <meta name="description" content="互動式 3D WebGL N規（1:150）鐵道模型場景模擬器，支援多款列車運轉、日夜與降雪切換、模組拼圖編輯及手機直橫向操控。" />
   <meta name="theme-color" content="#5C1420" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="箱庭鐵道" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="箱庭鐵道 Hakoniwa Rail · 1:150 3D 微縮鐵道" />
   <meta property="og:description" content="即時互動 3D 鐵道模型場景，自由排軌、切換列車、調整光影天候與拍攝視角。" />
@@ -795,6 +801,28 @@
     }
     #btnWelcomeStart:active {
       transform: scale(0.98);
+    }
+    #btnWelcomeInstall {
+      display: none;
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(92, 20, 32, 0.3);
+      background: rgba(92, 20, 32, 0.08);
+      color: #5C1420;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      align-items: center;
+      gap: 5px;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+    #btnWelcomeInstall.is-available {
+      display: inline-flex;
+    }
+    #btnWelcomeInstall:active {
+      transform: scale(0.97);
     }
     #mEnvHelpBtn {
       margin-top: 8px;
@@ -5408,7 +5436,13 @@
           <input id="welcomeDontShow" type="checkbox" checked />
           <span>下次不再顯示</span>
         </label>
-        <button id="btnWelcomeStart" type="button">開始體驗</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnWelcomeInstall" type="button" aria-label="安裝箱庭鐵道為 App">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>安裝 App</span>
+          </button>
+          <button id="btnWelcomeStart" type="button">開始體驗</button>
+        </div>
       </div>
     </div>
   </div>
@@ -21822,6 +21856,44 @@
         if (document.visibilityState === 'hidden') saveAppStateNow();
       });
       _appStateBooted = true;
+
+      // PWA Service Worker registration & install prompt
+      (function initPWA() {
+        const installBtn = document.getElementById('btnWelcomeInstall');
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          window.__pwaInstallPrompt = e;
+          if (installBtn) installBtn.classList.add('is-available');
+        });
+        window.addEventListener('appinstalled', () => {
+          deferredPrompt = null;
+          window.__pwaInstallPrompt = null;
+          if (installBtn) installBtn.classList.remove('is-available');
+          if (typeof showSceneToast === 'function') showSceneToast('已安裝至主畫面！');
+        });
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            try {
+              deferredPrompt.prompt();
+              const choice = await deferredPrompt.userChoice;
+              if (choice && choice.outcome === 'accepted') {
+                installBtn.classList.remove('is-available');
+              }
+            } catch (_) {}
+            deferredPrompt = null;
+          });
+        }
+        if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/hakoniwa_n_gauge_simulator\.html$/i.test(location.pathname)) {
+          const registerSW = () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+          };
+          if (document.readyState === 'complete') registerSW();
+          else window.addEventListener('load', registerSW, { once: true });
+        }
+      })();
 
       requestAnimationFrame(frame);
     })();
