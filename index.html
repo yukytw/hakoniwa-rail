@@ -13392,99 +13392,184 @@
         const ord = (a, b) => (a <= b ? [a, b] : [b, a]);
 
         // =====================================================================
-        // 0. Dedicated 3D Steam Locomotive + Coupled Coal Tender (SL-58, Car 0)
+        // 0. Precision N-Gauge Steam Locomotive + Coal Tender (SL-58, Car 0)
+        //    KATO/TOMIX diecast-grade smooth Phong cylinders, hemispherical domes,
+        //    feedwater heater, 12-spoke counterweighted drivers, fluted rods &
+        //    Walschaerts valve gear, copper/brass piping & riveted tender.
         // =====================================================================
         if (isSteam && isFrontEnd) {
-          const COL_SL_BLACK = [0.075, 0.080, 0.092];
-          const COL_SL_IRON  = [0.155, 0.160, 0.175];
-          const COL_SL_BRASS = [0.85, 0.67, 0.28];
-          const COL_SL_STEEL = [0.74, 0.77, 0.82];
-          const COL_SL_DARK_STEEL = [0.34, 0.36, 0.40];
-          const COL_SL_RED   = [0.64, 0.10, 0.10];
-          const COL_SL_WHITE = [0.92, 0.92, 0.90];
-          const COL_SL_COAL  = [0.055, 0.060, 0.072];
-          const MAT_SL_SIGN  = [MAT_STEEL[0], 0, 0, 5.0];
+          const COL_SL_BLACK  = [0.105, 0.112, 0.126]; // Satin-gloss gunmetal-ebony boiler lacquer
+          const COL_SL_IRON   = [0.178, 0.184, 0.198]; // Satin cast-iron smokebox & frame
+          const COL_SL_FRAME  = [0.135, 0.140, 0.152]; // Deep chassis steel
+          const COL_SL_BRASS  = [0.90, 0.72, 0.30];    // Gleaming polished brass fittings & bands
+          const COL_SL_COPPER = [0.78, 0.44, 0.22];    // Warm copper feedwater & injector piping
+          const COL_SL_STEEL  = [0.82, 0.85, 0.90];    // Machined nickel-silver tires & rods
+          const COL_SL_DARK_STEEL = [0.36, 0.39, 0.44];
+          const COL_SL_RED    = [0.68, 0.11, 0.11];    // JNR crimson buffer beam & fluted rod channel
+          const COL_SL_WHITE  = [0.93, 0.93, 0.91];    // Crisp running-board white edge stripe
+          const COL_SL_COAL   = [0.060, 0.066, 0.080]; // Anthracite coal glint
+          const MAT_SL_SIGN   = [MAT_STEEL[0], 0, 0, 5.0];
+          const MAT_SL_SATIN  = [0.72, 0, 0, 2.0];     // Rich model-train satin enamel sheen
 
+          const toWN = (nx, ny, nz) => {
+            const wx = rx * nx + ux * ny + fx * nz;
+            const wy = ry * nx + uy * ny + fy * nz;
+            const wz = rz * nx + uz * ny + fz * nz;
+            const l = Math.hypot(wx, wy, wz) || 1;
+            return [wx / l, wy / l, wz / l];
+          };
           const emitDir = (a, b, c, d, nx, ny, nz, col, mat) => {
-            const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
-            const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-            const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
-            if (cx * nx + cy * ny + cz * nz >= 0) addQuadL(a, b, c, d, col, mat);
+            const ux0 = b[0] - a[0], uy0 = b[1] - a[1], uz0 = b[2] - a[2];
+            const vx0 = c[0] - a[0], vy0 = c[1] - a[1], vz0 = c[2] - a[2];
+            const cx0 = uy0 * vz0 - uz0 * vy0, cy0 = uz0 * vx0 - ux0 * vz0, cz0 = ux0 * vy0 - uy0 * vx0;
+            if (cx0 * nx + cy0 * ny + cz0 * nz >= 0) addQuadL(a, b, c, d, col, mat);
             else addQuadL(b, a, d, c, col, mat);
+          };
+          const emitSmoothQuad = (a, na, b, nb, c, nc, d, nd, col, mat) => {
+            const ux0 = b[0] - a[0], uy0 = b[1] - a[1], uz0 = b[2] - a[2];
+            const vx0 = c[0] - a[0], vy0 = c[1] - a[1], vz0 = c[2] - a[2];
+            const cx0 = uy0 * vz0 - uz0 * vy0, cy0 = uz0 * vx0 - ux0 * vz0, cz0 = ux0 * vy0 - uy0 * vx0;
+            const hnx = na[0] + nb[0] + nc[0] + nd[0];
+            const hny = na[1] + nb[1] + nc[1] + nd[1];
+            const hnz = na[2] + nb[2] + nc[2] + nd[2];
+            const m = toTrainMat(mat);
+            const [u0, v0, u1, v1] = UV_WHITE;
+            const pa = toW(a[0], a[1], a[2]), pb = toW(b[0], b[1], b[2]);
+            const pc = toW(c[0], c[1], c[2]), pd = toW(d[0], d[1], d[2]);
+            const wna = toWN(na[0], na[1], na[2]), wnb = toWN(nb[0], nb[1], nb[2]);
+            const wnc = toWN(nc[0], nc[1], nc[2]), wnd = toWN(nd[0], nd[1], nd[2]);
+            if (cx0 * hnx + cy0 * hny + cz0 * hnz >= 0) {
+              mb.pushTriUV(pa[0], pa[1], pa[2], u0, v1, pb[0], pb[1], pb[2], u1, v1, pc[0], pc[1], pc[2], u1, v0, col, m, [wna, wnb, wnc]);
+              mb.pushTriUV(pa[0], pa[1], pa[2], u0, v1, pc[0], pc[1], pc[2], u1, v0, pd[0], pd[1], pd[2], u0, v0, col, m, [wna, wnc, wnd]);
+            } else {
+              mb.pushTriUV(pb[0], pb[1], pb[2], u0, v1, pa[0], pa[1], pa[2], u1, v1, pd[0], pd[1], pd[2], u1, v0, col, m, [wnb, wna, wnd]);
+              mb.pushTriUV(pb[0], pb[1], pb[2], u0, v1, pd[0], pd[1], pd[2], u1, v0, pc[0], pc[1], pc[2], u0, v0, col, m, [wnb, wnd, wnc]);
+            }
           };
           const slSideQuad = (sx, y0, z0, y1, z1, xPos, col, mat, uv = UV_WHITE) => {
             if (sx > 0) addQuadL([xPos, y0, z1], [xPos, y0, z0], [xPos, y1, z0], [xPos, y1, z1], col, mat, uv);
             else        addQuadL([xPos, y0, z0], [xPos, y0, z1], [xPos, y1, z1], [xPos, y1, z0], col, mat, uv);
           };
+          // Smooth Phong-shaded cylinder along Z
           const addCylZ = (cx, cy, z0, z1, r0, r1, segs, col, mat, cap0 = true, cap1 = true) => {
-            const ring0 = [], ring1 = [];
+            const dz = z1 - z0, dr = r0 - r1;
+            const sl = Math.hypot(dz, dr) || 1;
+            const nzSlope = dr / sl, nrSlope = dz / sl;
+            const ring0 = [], ring1 = [], norms = [];
             for (let i = 0; i < segs; i++) {
               const a = (i / segs) * Math.PI * 2;
-              ring0.push([cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, z0]);
-              ring1.push([cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, z1]);
+              const ca = Math.cos(a), sa = Math.sin(a);
+              ring0.push([cx + ca * r0, cy + sa * r0, z0]);
+              ring1.push([cx + ca * r1, cy + sa * r1, z1]);
+              norms.push([ca * nrSlope, sa * nrSlope, nzSlope]);
             }
             for (let i = 0; i < segs; i++) {
               const j = (i + 1) % segs;
-              const ma = ((i + 0.5) / segs) * Math.PI * 2;
-              emitDir(ring0[i], ring0[j], ring1[j], ring1[i], Math.cos(ma), Math.sin(ma), 0, col, mat);
+              emitSmoothQuad(ring0[i], norms[i], ring0[j], norms[j], ring1[j], norms[j], ring1[i], norms[i], col, mat);
               if (cap0) emitDir([cx, cy, z0], ring0[j], ring0[i], ring0[i], 0, 0, -1, col, mat);
               if (cap1) emitDir([cx, cy, z1], ring1[i], ring1[j], ring1[j], 0, 0,  1, col, mat);
             }
           };
+          // Smooth Phong-shaded cylinder along Y
           const addCylY = (cx, y0, y1, cz, r0, r1, segs, col, mat, capTop = true) => {
-            const ring0 = [], ring1 = [];
+            const dy = y1 - y0, dr = r0 - r1;
+            const sl = Math.hypot(dy, dr) || 1;
+            const nySlope = dr / sl, nrSlope = dy / sl;
+            const ring0 = [], ring1 = [], norms = [];
             for (let i = 0; i < segs; i++) {
               const a = (i / segs) * Math.PI * 2;
-              ring0.push([cx + Math.cos(a) * r0, y0, cz + Math.sin(a) * r0]);
-              ring1.push([cx + Math.cos(a) * r1, y1, cz + Math.sin(a) * r1]);
+              const ca = Math.cos(a), sa = Math.sin(a);
+              ring0.push([cx + ca * r0, y0, cz + sa * r0]);
+              ring1.push([cx + ca * r1, y1, cz + sa * r1]);
+              norms.push([ca * nrSlope, nySlope, sa * nrSlope]);
             }
             for (let i = 0; i < segs; i++) {
               const j = (i + 1) % segs;
-              const ma = ((i + 0.5) / segs) * Math.PI * 2;
-              emitDir(ring0[i], ring1[i], ring1[j], ring0[j], Math.cos(ma), 0, Math.sin(ma), col, mat);
+              emitSmoothQuad(ring0[i], norms[i], ring1[i], norms[i], ring1[j], norms[j], ring0[j], norms[j], col, mat);
               if (capTop) emitDir([cx, y1, cz], ring1[j], ring1[i], ring1[i], 0, 1, 0, col, mat);
             }
           };
+          // Smooth Phong-shaded cylinder along X (wheels, axles, feedwater heater drum)
           const addCylX = (x0, x1, cy, cz, r, segs, col, mat, cap0 = true, cap1 = true) => {
-            const ring0 = [], ring1 = [];
+            const ring0 = [], ring1 = [], norms = [];
             for (let i = 0; i < segs; i++) {
               const a = (i / segs) * Math.PI * 2;
-              ring0.push([x0, cy + Math.sin(a) * r, cz + Math.cos(a) * r]);
-              ring1.push([x1, cy + Math.sin(a) * r, cz + Math.cos(a) * r]);
+              const sa = Math.sin(a), ca = Math.cos(a);
+              ring0.push([x0, cy + sa * r, cz + ca * r]);
+              ring1.push([x1, cy + sa * r, cz + ca * r]);
+              norms.push([0, sa, ca]);
             }
             for (let i = 0; i < segs; i++) {
               const j = (i + 1) % segs;
-              const ma = ((i + 0.5) / segs) * Math.PI * 2;
-              emitDir(ring0[i], ring0[j], ring1[j], ring1[i], 0, Math.sin(ma), Math.cos(ma), col, mat);
+              emitSmoothQuad(ring0[i], norms[i], ring0[j], norms[j], ring1[j], norms[j], ring1[i], norms[i], col, mat);
               if (cap0) emitDir([x0, cy, cz], ring0[i], ring0[j], ring0[j], -1, 0, 0, col, mat);
               if (cap1) emitDir([x1, cy, cz], ring1[j], ring1[i], ring1[i],  1, 0, 0, col, mat);
             }
           };
+          // Smooth hemispherical dome cap (multi-ring latitude sweep with analytical sphere normals)
+          const addDomeCapY = (cx, yBase, cz, rBase, hCap, segs, col, mat) => {
+            const rings = 4;
+            for (let r = 0; r < rings; r++) {
+              const phi0 = (r / rings) * (Math.PI * 0.5);
+              const phi1 = ((r + 1) / rings) * (Math.PI * 0.5);
+              const y0 = yBase + Math.sin(phi0) * hCap;
+              const y1 = yBase + Math.sin(phi1) * hCap;
+              const rad0 = Math.cos(phi0) * rBase;
+              const rad1 = Math.max(0.004, Math.cos(phi1) * rBase);
+              const c0 = Math.cos(phi0), s0 = Math.sin(phi0);
+              const c1 = Math.cos(phi1), s1 = Math.sin(phi1);
+              for (let i = 0; i < segs; i++) {
+                const j = (i + 1) % segs;
+                const a0 = (i / segs) * Math.PI * 2;
+                const a1 = (j / segs) * Math.PI * 2;
+                const ca0 = Math.cos(a0), sa0 = Math.sin(a0);
+                const ca1 = Math.cos(a1), sa1 = Math.sin(a1);
+                const p00 = [cx + ca0 * rad0, y0, cz + sa0 * rad0];
+                const p01 = [cx + ca1 * rad0, y0, cz + sa1 * rad0];
+                const p11 = [cx + ca1 * rad1, y1, cz + sa1 * rad1];
+                const p10 = [cx + ca0 * rad1, y1, cz + sa0 * rad1];
+                const n00 = [ca0 * c0, s0, sa0 * c0];
+                const n01 = [ca1 * c0, s0, sa1 * c0];
+                const n11 = [ca1 * c1, s1, sa1 * c1];
+                const n10 = [ca0 * c1, s1, sa0 * c1];
+                emitSmoothQuad(p00, n00, p10, n10, p11, n11, p01, n01, col, mat);
+              }
+            }
+          };
 
-          // A. Main Bar Frame, Front Deck, Buffer Beam, Cowcatcher & Buffers
-          addBoxL(0, 0.255, 0.62, 0.115, 0.085, 1.32, COL_SL_IRON, MAT_MATTE);
+          // A. Main Bar Frame, Stepped Pilot Deck, Buffer Beam, Cowcatcher & Air Hoses
+          addBoxL(0, 0.255, 0.62, 0.115, 0.085, 1.32, COL_SL_FRAME, MAT_MATTE);
           addBoxL(-0.135, 0.245, 0.62, 0.018, 0.082, 1.30, COL_SL_IRON, MAT_STEEL);
           addBoxL( 0.135, 0.245, 0.62, 0.018, 0.082, 1.30, COL_SL_IRON, MAT_STEEL);
-          // Front pilot deck behind buffer beam
-          addBoxL(0, 0.340, 1.72, 0.268, 0.018, 0.27, COL_SL_IRON, MAT_MATTE);
-          addBoxL(0, 0.380, 1.90, 0.175, 0.028, 0.07, COL_SL_IRON, MAT_MATTE);
-          // Buffer beam + crimson fascia strip (beam front <= L=2.02)
+          // Sculpted front pilot deck & smokebox saddle pedestal
+          addBoxL(0, 0.336, 1.72, 0.268, 0.016, 0.27, COL_SL_IRON, MAT_SL_SATIN);
+          addBoxL(0, 0.388, 1.62, 0.165, 0.042, 0.26, COL_SL_FRAME, MAT_MATTE);
+          // Buffer beam + crimson fascia + rivet studs (beam front <= L=2.02)
           addBoxL(0, 0.222, 1.978, 0.272, 0.058, 0.036, COL_SL_IRON, MAT_STEEL);
-          addBoxL(0, 0.222, 2.018, 0.262, 0.032, 0.004, COL_SL_RED, MAT_PAINT);
-          // Twin round buffers + central knuckle coupler (strictly <= L+0.145)
+          addBoxL(0, 0.222, 2.018, 0.264, 0.034, 0.004, COL_SL_RED, MAT_PAINT);
+          // Twin round machined buffers, front steps, corner marker lanterns & vertical pilot grab stanchions
           for (const sx of [-1, 1]) {
-            addCylZ(sx * 0.185, 0.222, 2.022, 2.076, 0.016, 0.016, 10, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
-            addCylZ(sx * 0.185, 0.222, 2.076, 2.088, 0.036, 0.036, 12, COL_SL_IRON, MAT_STEEL, true, true);
-            // Front buffer-beam steps & corner marker lanterns
+            addCylZ(sx * 0.185, 0.222, 2.022, 2.076, 0.017, 0.015, 12, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+            addCylZ(sx * 0.185, 0.222, 2.076, 2.088, 0.036, 0.036, 14, COL_SL_IRON, MAT_STEEL, true, true);
+            addCylZ(sx * 0.185, 0.222, 2.088, 2.092, 0.032, 0.032, 14, COL_SL_STEEL, MAT_STEEL, false, true);
+            // Front step stirrups
             addRodL(sx * 0.248, 0.165, 1.985, sx * 0.248, 0.095, 1.985, 0.005, COL_SL_IRON, MAT_STEEL);
             addBoxL(sx * 0.248, 0.095, 1.985, 0.022, 0.005, 0.016, COL_SL_IRON, MAT_STEEL);
+            // Front deck corner grab-rail stanchions (classic Japanese SL front hand-poles!)
+            addRodL(sx * 0.254, 0.352, 1.972, sx * 0.254, 0.455, 1.972, 0.0038, COL_SL_BRASS, MAT_STEEL);
+            addRodL(sx * 0.254, 0.455, 1.972, sx * 0.254, 0.455, 1.860, 0.0038, COL_SL_BRASS, MAT_STEEL);
+            // Twin corner marker lanterns with brass bezel rings
             const mOn = lightsOn;
             const mCol = travelDir >= 0 ? (mOn ? [1.0, 0.90, 0.62] : [0.46, 0.44, 0.38]) : (mOn ? [1.0, 0.18, 0.14] : [0.42, 0.14, 0.14]);
-            const mMat = [0.45, 0, mOn ? (travelDir >= 0 ? 1.1 : 1.4) : 0.0, 0];
-            addCylZ(sx * 0.215, 0.308, 1.945, 1.985, 0.020, 0.020, 10, COL_SL_IRON, MAT_STEEL, true, false);
-            addCylZ(sx * 0.215, 0.308, 1.985, 1.995, 0.016, 0.016, 10, mCol, mMat, false, true);
+            const mMat = [0.45, 0, mOn ? (travelDir >= 0 ? 1.15 : 1.45) : 0.0, 0];
+            addCylZ(sx * 0.214, 0.304, 1.942, 1.982, 0.020, 0.020, 12, COL_SL_IRON, MAT_STEEL, true, false);
+            addCylZ(sx * 0.214, 0.304, 1.982, 1.990, 0.022, 0.022, 12, COL_SL_BRASS, MAT_STEEL, true, false);
+            addCylZ(sx * 0.214, 0.304, 1.990, 1.996, 0.016, 0.016, 12, mCol, mMat, false, true);
+            // Hanging curved brake air-hose flanking coupler
+            addRodL(sx * 0.088, 0.186, 2.022, sx * 0.072, 0.132, 2.042, 0.0045, [0.12, 0.12, 0.13], MAT_MATTE);
+            addRodL(sx * 0.072, 0.132, 2.042, sx * 0.056, 0.118, 2.036, 0.0055, COL_SL_BRASS, MAT_STEEL);
           }
-          // Central front coupler
+          // Central front knuckle coupler
           addBoxL(0, 0.160, 2.036, 0.024, 0.022, 0.036, COL_SL_DARK_STEEL, MAT_STEEL);
           addBoxL(0, 0.160, 2.084, 0.034, 0.026, 0.018, COL_SL_STEEL, MAT_STEEL);
           // Slatted steel cowcatcher / rail-guard snowplow
@@ -13497,173 +13582,247 @@
             addRodL(bx, 0.165, zTop, bx, 0.086, zBot, 0.0045, COL_SL_DARK_STEEL, MAT_STEEL);
           }
 
-          // Side Running Boards + crisp white trim stripe
+          // Stepped Side Running Boards + crisp white edge stripe + under-board reservoirs & compressor
           for (const sx of [-1, 1]) {
-            addBoxL(sx * 0.238, 0.355, 0.96, 0.040, 0.011, 0.98, COL_SL_BLACK, MAT_HAKONIWA);
-            addBoxL(sx * 0.280, 0.355, 0.96, 0.003, 0.0065, 0.98, COL_SL_WHITE, MAT_PAINT);
-            // Step transition down to front deck
-            addBoxL(sx * 0.238, 0.315, 1.96, 0.036, 0.038, 0.020, COL_SL_BLACK, MAT_HAKONIWA);
-            // Under-board air compressor / reservoir tank
+            // Main elevated running board over drivers (z = -0.02 .. +1.28)
+            addBoxL(sx * 0.238, 0.362, 0.63, 0.040, 0.010, 0.65, COL_SL_BLACK, MAT_SL_SATIN);
+            addBoxL(sx * 0.280, 0.362, 0.63, 0.003, 0.0065, 0.65, COL_SL_WHITE, MAT_PAINT);
+            // Slightly lowered forward running board over cylinder/smokebox (z = 1.28 .. 1.94)
+            addBoxL(sx * 0.238, 0.348, 1.61, 0.040, 0.010, 0.33, COL_SL_BLACK, MAT_SL_SATIN);
+            addBoxL(sx * 0.280, 0.348, 1.61, 0.003, 0.0065, 0.33, COL_SL_WHITE, MAT_PAINT);
+            // Stepped riser transitions
+            addBoxL(sx * 0.238, 0.355, 1.28, 0.040, 0.014, 0.014, COL_SL_BLACK, MAT_SL_SATIN);
+            addBoxL(sx * 0.238, 0.312, 1.955, 0.036, 0.036, 0.018, COL_SL_BLACK, MAT_SL_SATIN);
+            // Under-board air reservoir tank (left) & finned dual-stage air compressor (right)
             if (sx < 0) {
-              addCylZ(-0.205, 0.295, 0.90, 1.18, 0.032, 0.032, 10, COL_SL_IRON, MAT_STEEL, true, true);
+              addCylZ(-0.205, 0.302, 0.84, 1.18, 0.033, 0.033, 14, COL_SL_IRON, MAT_SL_SATIN, true, true);
+              addCylZ(-0.205, 0.302, 0.92, 0.935, 0.036, 0.036, 14, COL_SL_BRASS, MAT_STEEL, false, false);
+              addCylZ(-0.205, 0.302, 1.09, 1.105, 0.036, 0.036, 14, COL_SL_BRASS, MAT_STEEL, false, false);
+              // Copper air-delivery pipe from reservoir
+              addRodL(-0.205, 0.335, 0.88, -0.205, 0.335, -0.02, 0.0042, COL_SL_COPPER, MAT_STEEL);
             } else {
-              addCylY(0.205, 0.235, 0.340, 0.94, 0.028, 0.028, 10, COL_SL_IRON, MAT_STEEL, true);
-              addCylY(0.205, 0.235, 0.340, 1.02, 0.024, 0.024, 10, COL_SL_IRON, MAT_STEEL, true);
+              addCylY(0.205, 0.235, 0.342, 0.94, 0.028, 0.028, 12, COL_SL_IRON, MAT_STEEL, true);
+              addCylY(0.205, 0.235, 0.342, 1.01, 0.024, 0.024, 12, COL_SL_IRON, MAT_STEEL, true);
+              // Cooling fin rings on air compressor
+              for (const fy of [0.255, 0.275, 0.295, 0.315]) {
+                addCylY(0.205, fy, fy + 0.005, 0.94, 0.033, 0.033, 12, COL_SL_DARK_STEEL, MAT_STEEL, false);
+              }
+              addRodL(0.205, 0.335, 0.94, 0.205, 0.335, -0.02, 0.0042, COL_SL_COPPER, MAT_STEEL);
             }
           }
 
-          // B. 3 Large Spoked Driving Wheels, Cylinders, Connecting Rods, Pony & Trailing Trucks
+          // B. 3 Large 12-Spoke Counterweighted Driving Wheels + Fluted Steel/Red Rods + Walschaerts Valve Gear
           const driveZs = [1.04, 0.62, 0.20];
           const driveY = 0.180;
           const driveR = 0.140;
           const wheelPhase = (sCenter * runSign) / driveR;
 
-          for (const wz of driveZs) {
-            // Solid steel axle
-            addCylX(-0.156, 0.156, driveY, wz, 0.022, 8, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+          for (let wi = 0; wi < driveZs.length; wi++) {
+            const wz = driveZs[wi];
+            // Solid steel axle + brake shoes
+            addCylX(-0.156, 0.156, driveY, wz, 0.022, 10, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
             for (const sx of [-1, 1]) {
               const xIn = sx * 0.148;
               const xOut = sx * 0.170;
-              // Outer bright steel tire & inner dark flange ring
-              addCylX(sx < 0 ? xOut : xIn, sx < 0 ? xIn : xOut, driveY, wz, driveR, 14, COL_SL_STEEL, MAT_STEEL, true, true);
-              // Recessed dark wheel center web (offset slightly outward to avoid coplanar Z-fight)
-              addCylX(sx < 0 ? xOut - 0.002 : xOut - 0.016, sx < 0 ? xOut + 0.016 : xOut + 0.002, driveY, wz, driveR - 0.022, 12, COL_SL_IRON, MAT_MATTE, true, true);
-              // Crimson-painted axle hub boss + spokes
-              const xHub = sx * 0.175;
-              for (let sp = 0; sp < 6; sp++) {
-                const a = wheelPhase + (sp / 6) * Math.PI * 2;
-                const y1 = driveY + Math.sin(a) * (driveR - 0.024);
-                const z1 = wz + Math.cos(a) * (driveR - 0.024);
-                addRodL(xHub, driveY, wz, xHub, y1, z1, 0.0055, COL_SL_RED, MAT_PAINT);
+              // Gleaming machined nickel-silver outer steel tire (20-segment smooth!)
+              addCylX(sx < 0 ? xOut : xIn, sx < 0 ? xIn : xOut, driveY, wz, driveR, 20, COL_SL_STEEL, MAT_STEEL, true, true);
+              // Recessed dark wheel center web
+              addCylX(sx < 0 ? xOut - 0.002 : xOut - 0.016, sx < 0 ? xOut + 0.016 : xOut + 0.002, driveY, wz, driveR - 0.020, 18, COL_SL_FRAME, MAT_MATTE, true, true);
+              // 12 fine realistic dark cast-iron spokes (KATO precision look!)
+              const xHub = sx * 0.174;
+              for (let sp = 0; sp < 12; sp++) {
+                const a = wheelPhase + (sp / 12) * Math.PI * 2;
+                const y1 = driveY + Math.sin(a) * (driveR - 0.021);
+                const z1 = wz + Math.cos(a) * (driveR - 0.021);
+                addRodL(xHub, driveY, wz, xHub, y1, z1, 0.0028, COL_SL_DARK_STEEL, MAT_STEEL);
               }
-              addCylX(sx < 0 ? xHub - 0.008 : xHub - 0.002, sx < 0 ? xHub + 0.002 : xHub + 0.008, driveY, wz, 0.032, 10, COL_SL_STEEL, MAT_STEEL, true, true);
-              // Rotating crankpin boss
+              // Authentic half-moon counterweight opposite the crankpin!
               const ph = wheelPhase + (sx > 0 ? 0 : Math.PI * 0.5);
+              const cwAng = ph + Math.PI;
+              const cwY = driveY + Math.sin(cwAng) * 0.072;
+              const cwZ = wz + Math.cos(cwAng) * 0.072;
+              addCylX(sx < 0 ? xHub - 0.004 : xHub - 0.002, sx < 0 ? xHub + 0.002 : xHub + 0.004, cwY, cwZ, 0.044, 10, COL_SL_IRON, MAT_SL_SATIN, true, true);
+              // Machined steel hub boss
+              addCylX(sx < 0 ? xHub - 0.009 : xHub - 0.002, sx < 0 ? xHub + 0.002 : xHub + 0.009, driveY, wz, 0.030, 12, COL_SL_STEEL, MAT_STEEL, true, true);
+              // Rotating crankpin boss (brass collar + silver pin)
               const pinY = driveY + Math.sin(ph) * 0.068;
               const pinZ = wz + Math.cos(ph) * 0.068;
-              addCylX(sx < 0 ? xHub - 0.016 : xHub - 0.002, sx < 0 ? xHub + 0.002 : xHub + 0.016, pinY, pinZ, 0.016, 8, COL_SL_BRASS, MAT_STEEL, true, true);
+              addCylX(sx < 0 ? xHub - 0.017 : xHub - 0.002, sx < 0 ? xHub + 0.002 : xHub + 0.017, pinY, pinZ, 0.015, 10, COL_SL_BRASS, MAT_STEEL, true, true);
+              // Cast-iron brake shoe hugging rear of wheel rim
+              addBoxL(sx * 0.160, driveY - 0.015, wz - driveR - 0.006, 0.010, 0.034, 0.009, COL_SL_IRON, MAT_MATTE);
             }
           }
 
-          // Coupling Side Rods, Main Drive Rods & Twin Outside Steam Cylinders
+          // Fluted Coupling Side Rods, Main Drive Rods, Walschaerts Valve Gear & Outside Steam Cylinders
           for (const sx of [-1, 1]) {
             const ph = wheelPhase + (sx > 0 ? 0 : Math.PI * 0.5);
             const dy = Math.sin(ph) * 0.068;
             const dz = Math.cos(ph) * 0.068;
             const xCoup = sx * 0.186;
             const xMain = sx * 0.207;
-            // Horizontal coupling rod linking all 3 driving wheels
-            addRodL(xCoup, driveY + dy, 0.20 + dz, xCoup, driveY + dy, 1.04 + dz, 0.010, COL_SL_STEEL, MAT_STEEL);
-            // Main drive rod from middle driver crankpin to crosshead
+            const xValve = sx * 0.220;
+            // Fluted nickel-silver coupling rod + crisp crimson JNR inner flute channel
+            addRodL(xCoup, driveY + dy, 0.20 + dz, xCoup, driveY + dy, 1.04 + dz, 0.0105, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xCoup + sx * 0.0085, driveY + dy, 0.23 + dz, xCoup + sx * 0.0085, driveY + dy, 1.01 + dz, 0.0040, COL_SL_RED, MAT_PAINT);
+            // Fluted main drive rod from middle driver crankpin to crosshead
             const crossZ = 1.32 + dz * 0.30;
             addRodL(xMain, driveY + dy, 0.62 + dz, xMain, 0.210, crossZ, 0.0095, COL_SL_STEEL, MAT_STEEL);
-            // Crosshead block + twin bright horizontal slidebars
+            addRodL(xMain + sx * 0.0075, driveY + dy, 0.65 + dz, xMain + sx * 0.0075, 0.210, crossZ - 0.03, 0.0036, COL_SL_RED, MAT_PAINT);
+            // Walschaerts Valve Gear: eccentric crank + eccentric rod + expansion link + radius rod + combination lever!
+            const eccY = driveY + Math.sin(ph - 1.35) * 0.036;
+            const eccZ = 0.62 + Math.cos(ph - 1.35) * 0.036;
+            addRodL(xMain + sx * 0.010, driveY + dy, 0.62 + dz, xValve, eccY, eccZ, 0.0048, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xValve, eccY, eccZ, xValve, 0.235, 1.18, 0.0042, COL_SL_STEEL, MAT_STEEL);
+            // Expansion link curved rocker on motion plate
+            addRodL(xValve, 0.228, 1.18, xValve, 0.292, 1.19, 0.0055, COL_SL_STEEL, MAT_STEEL);
+            // Radius rod forward to upper valve stem & combination lever down to crosshead
+            addRodL(xValve, 0.282, 1.19, xValve, 0.282, 1.43, 0.0040, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xValve, 0.286, 1.40, xMain + sx * 0.008, 0.198, crossZ + 0.02, 0.0038, COL_SL_STEEL, MAT_STEEL);
+            // Crosshead block + twin bright horizontal slidebars + piston rod
             addBoxL(xMain, 0.210, crossZ, 0.012, 0.022, 0.032, COL_SL_DARK_STEEL, MAT_STEEL);
-            addRodL(xMain, 0.232, 1.18, xMain, 0.232, 1.44, 0.0055, COL_SL_STEEL, MAT_STEEL);
-            addRodL(xMain, 0.188, 1.18, xMain, 0.188, 1.44, 0.0055, COL_SL_STEEL, MAT_STEEL);
-            // Motion bracket supporting slidebar rear
-            addBoxL(sx * 0.195, 0.265, 1.19, 0.022, 0.082, 0.012, COL_SL_IRON, MAT_STEEL);
-            // Steam cylinder block + brass front/rear end caps + upper valve chest
-            addCylZ(sx * 0.212, 0.210, 1.44, 1.72, 0.056, 0.056, 12, COL_SL_BLACK, MAT_HAKONIWA, true, true);
-            addCylZ(sx * 0.212, 0.210, 1.72, 1.735, 0.044, 0.038, 12, COL_SL_BRASS, MAT_STEEL, false, true);
-            addBoxL(sx * 0.206, 0.282, 1.58, 0.042, 0.026, 0.115, COL_SL_IRON, MAT_STEEL);
-            addRodL(sx * 0.205, 0.210, 1.72, sx * 0.205, 0.210, 1.76, 0.008, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xMain, 0.232, 1.18, xMain, 0.232, 1.44, 0.0050, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xMain, 0.188, 1.18, xMain, 0.188, 1.44, 0.0050, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xMain, 0.210, crossZ, xMain, 0.210, 1.46, 0.0055, COL_SL_STEEL, MAT_STEEL);
+            // Motion bracket supporting slidebar & expansion link
+            addBoxL(sx * 0.198, 0.272, 1.19, 0.024, 0.082, 0.012, COL_SL_IRON, MAT_STEEL);
+            // Smooth 18-seg Steam Cylinder Jacket + gleaming brass front/rear end caps + upper cylindrical valve chest
+            addCylZ(sx * 0.212, 0.210, 1.44, 1.72, 0.056, 0.056, 18, COL_SL_BLACK, MAT_HAKONIWA, true, true);
+            addCylZ(sx * 0.212, 0.210, 1.72, 1.738, 0.044, 0.036, 16, COL_SL_BRASS, MAT_STEEL, false, true);
+            addCylZ(sx * 0.212, 0.210, 1.425, 1.44, 0.044, 0.044, 14, COL_SL_BRASS, MAT_STEEL, true, false);
+            addCylZ(sx * 0.208, 0.282, 1.46, 1.70, 0.030, 0.030, 14, COL_SL_IRON, MAT_SL_SATIN, true, true);
+            addCylZ(sx * 0.208, 0.282, 1.70, 1.712, 0.026, 0.022, 12, COL_SL_BRASS, MAT_STEEL, false, true);
+            addRodL(sx * 0.205, 0.210, 1.72, sx * 0.205, 0.210, 1.76, 0.007, COL_SL_STEEL, MAT_STEEL);
           }
 
           // Leading Pony Wheel & Trailing Truck
           for (const [tz, ty, tr] of [[1.74, 0.102, 0.064], [-0.26, 0.108, 0.070]]) {
-            addCylX(-0.152, 0.152, ty, tz, 0.016, 8, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+            addCylX(-0.152, 0.152, ty, tz, 0.016, 10, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
             for (const sx of [-1, 1]) {
-              addCylX(sx < 0 ? sx * 0.166 : sx * 0.146, sx < 0 ? sx * 0.146 : sx * 0.166, ty, tz, tr, 12, COL_SL_STEEL, MAT_STEEL, true, true);
-              addCylX(sx < 0 ? sx * 0.168 : sx * 0.160, sx < 0 ? sx * 0.160 : sx * 0.168, ty, tz, tr - 0.018, 10, COL_SL_IRON, MAT_MATTE, true, true);
+              addCylX(sx < 0 ? sx * 0.166 : sx * 0.146, sx < 0 ? sx * 0.146 : sx * 0.166, ty, tz, tr, 16, COL_SL_STEEL, MAT_STEEL, true, true);
+              addCylX(sx < 0 ? sx * 0.168 : sx * 0.160, sx < 0 ? sx * 0.160 : sx * 0.168, ty, tz, tr - 0.017, 14, COL_SL_FRAME, MAT_MATTE, true, true);
               addBoxL(sx * 0.180, ty + 0.012, tz, 0.009, 0.024, tr + 0.030, COL_SL_IRON, MAT_STEEL);
             }
           }
 
-          // C. Cylindrical Boiler, Smokebox, Brass Bands, Smokestack, Domes & Deflectors
-          // Main glossy black boiler barrel
-          addCylZ(0, 0.595, -0.06, 1.34, 0.182, 0.182, 16, COL_SL_BLACK, MAT_HAKONIWA, true, false);
-          // Matte charcoal-iron front smokebox (slight authentic step!)
-          addCylZ(0, 0.595, 1.34, 1.86, 0.188, 0.188, 16, COL_SL_IRON, MAT_MATTE, true, true);
-          // 4 gleaming antique brass boiler bands
-          for (const bz of [0.22, 0.58, 0.94, 1.32]) {
-            addCylZ(0, 0.595, bz - 0.008, bz + 0.008, 0.186, 0.186, 16, COL_SL_BRASS, MAT_STEEL, false, false);
+          // C. Silky-Smooth 24-Seg Boiler, Smokebox, Feedwater Heater, Brass Bands, Hemispherical Domes & Piping
+          // Main satin-gloss black boiler barrel (24 smooth segments!)
+          addCylZ(0, 0.595, -0.06, 1.34, 0.182, 0.182, 24, COL_SL_BLACK, MAT_HAKONIWA, true, false);
+          // Matte/satin charcoal-iron front smokebox (slight authentic step!)
+          addCylZ(0, 0.595, 1.34, 1.86, 0.188, 0.188, 24, COL_SL_IRON, MAT_SL_SATIN, true, true);
+          // 5 gleaming antique brass boiler bands
+          for (const bz of [0.16, 0.45, 0.76, 1.06, 1.325]) {
+            addCylZ(0, 0.595, bz - 0.007, bz + 0.007, 0.1865, 0.1865, 24, COL_SL_BRASS, MAT_STEEL, false, false);
           }
-          // Dished smokebox front door + brass locking dart handles
-          addCylZ(0, 0.595, 1.86, 1.896, 0.150, 0.118, 14, COL_SL_BLACK, MAT_HAKONIWA, false, true);
-          addCylZ(0, 0.595, 1.896, 1.912, 0.088, 0.068, 12, COL_SL_IRON, MAT_STEEL, false, true);
-          addRodL(0, 0.545, 1.914, 0, 0.655, 1.914, 0.0045, COL_SL_BRASS, MAT_STEEL);
-          addRodL(-0.048, 0.515, 1.908, 0.048, 0.515, 1.908, 0.0045, COL_SL_BRASS, MAT_STEEL);
+          // Smoothly dished smokebox front door (24-seg) + rim rivets + hinges + curved grab-rail + dart handles
+          addCylZ(0, 0.595, 1.860, 1.894, 0.156, 0.128, 24, COL_SL_BLACK, MAT_HAKONIWA, false, true);
+          addCylZ(0, 0.595, 1.894, 1.912, 0.128, 0.084, 24, COL_SL_IRON, MAT_SL_SATIN, false, true);
+          // 12 crisp silver hex-bolt cleats around smokebox door perimeter
+          for (let k = 0; k < 12; k++) {
+            const a = (k / 12) * Math.PI * 2;
+            const bx = Math.cos(a) * 0.146, by = 0.595 + Math.sin(a) * 0.146;
+            addBoxL(bx, by, 1.874, 0.006, 0.006, 0.008, COL_SL_STEEL, MAT_STEEL);
+          }
+          // Twin forged smokebox door hinges on left side
+          for (const hy of [0.545, 0.645]) {
+            addRodL(-0.152, hy, 1.882, -0.095, hy, 1.902, 0.0055, COL_SL_DARK_STEEL, MAT_STEEL);
+          }
+          // Brass locking dart cross-handles
+          addRodL(0, 0.540, 1.914, 0, 0.658, 1.914, 0.0045, COL_SL_BRASS, MAT_STEEL);
+          addRodL(-0.048, 0.515, 1.906, 0.048, 0.515, 1.906, 0.0045, COL_SL_BRASS, MAT_STEEL);
           // Crimson-and-brass SL-58 Front Number Plate on smokebox door!
           addBoxL(0, 0.590, 1.912, 0.072, 0.032, 0.005, COL_SL_IRON, MAT_STEEL);
           addQuadL([-0.068, 0.562, 1.920], [0.068, 0.562, 1.920], [0.068, 0.618, 1.920], [-0.068, 0.618, 1.920], [1, 1, 1], MAT_SL_SIGN, UV_NUM_SL58);
 
-          // Iconic Japanese Smoke Deflectors (除煙板 / デフレクター)
+          // ICONIC JAPANESE SL FEATURE: Transverse Front Feedwater Heater Drum (給水加熱器) across smokebox brow!
+          addCylX(-0.138, 0.138, 0.778, 1.725, 0.038, 16, COL_SL_IRON, MAT_SL_SATIN, true, true);
+          addCylX(-0.146, -0.138, 0.778, 1.725, 0.032, 14, COL_SL_BRASS, MAT_STEEL, true, false);
+          addCylX( 0.138,  0.146, 0.778, 1.725, 0.032, 14, COL_SL_BRASS, MAT_STEEL, false, true);
+          // Brass clamping bands & descending copper feedwater pipes on both flanks
           for (const sx of [-1, 1]) {
-            const xD = sx * 0.258;
-            const ht = 0.006;
-            const p0 = [xD + sx * ht, 0.366, 1.22];
-            const p1 = [xD + sx * ht, 0.366, 1.85];
-            const p2 = [xD + sx * ht, 0.640, 1.85];
-            const p3 = [xD + sx * ht, 0.768, 1.66];
-            const p4 = [xD + sx * ht, 0.768, 1.22];
-            // Outer beveled deflector plate (split into clean rectangle + beveled front nose)
-            const q0 = [xD - sx * ht, 0.366, 1.22];
-            const q1 = [xD - sx * ht, 0.366, 1.85];
-            const q2 = [xD - sx * ht, 0.640, 1.85];
-            const q3 = [xD - sx * ht, 0.768, 1.66];
-            const q4 = [xD - sx * ht, 0.768, 1.22];
-            emitDir(p0, p1, p2, p3, sx, 0, 0, COL_SL_BLACK, MAT_HAKONIWA);
-            emitDir(p0, p3, p4, p4, sx, 0, 0, COL_SL_BLACK, MAT_HAKONIWA);
-            emitDir(q0, q3, q2, q1, -sx, 0, 0, COL_SL_IRON, MAT_MATTE);
-            emitDir(q0, q4, q3, q3, -sx, 0, 0, COL_SL_IRON, MAT_MATTE);
-            // Rim seals (front, top, bevel, rear)
-            emitDir(q1, p1, p2, q2, 0, 0, 1, COL_SL_IRON, MAT_STEEL);
-            emitDir(q2, p2, p3, q3, 0, 0.7, 0.7, COL_SL_DARK_STEEL, MAT_STEEL);
-            emitDir(q3, p3, p4, q4, 0, 1, 0, COL_SL_DARK_STEEL, MAT_STEEL);
-            emitDir(q4, p4, p0, q0, 0, 0, -1, COL_SL_IRON, MAT_STEEL);
-            // Crisp white lower trim pinstripe & top edge highlight + horizontal support stays
-            addRodL(xD + sx * 0.008, 0.382, 1.23, xD + sx * 0.008, 0.382, 1.84, 0.0035, COL_SL_WHITE, MAT_PAINT);
-            addRodL(xD + sx * 0.008, 0.768, 1.23, xD + sx * 0.008, 0.768, 1.66, 0.0028, COL_SL_DARK_STEEL, MAT_STEEL);
-            addRodL(xD + sx * 0.008, 0.768, 1.66, xD + sx * 0.008, 0.640, 1.84, 0.0028, COL_SL_DARK_STEEL, MAT_STEEL);
-            addRodL(xD - sx * 0.005, 0.60, 1.48, sx * 0.175, 0.60, 1.48, 0.006, COL_SL_IRON, MAT_STEEL);
-            addRodL(xD - sx * 0.005, 0.60, 1.76, sx * 0.175, 0.60, 1.76, 0.006, COL_SL_IRON, MAT_STEEL);
-            // Boiler-side brass handrails
-            addRodL(sx * 0.198, 0.635, -0.02, sx * 0.198, 0.635, 1.80, 0.0045, COL_SL_BRASS, MAT_STEEL);
+            addCylX(sx * 0.075 - 0.006, sx * 0.075 + 0.006, 0.778, 1.725, 0.041, 14, COL_SL_BRASS, MAT_STEEL, false, false);
+            addRodL(sx * 0.140, 0.768, 1.725, sx * 0.194, 0.670, 1.70, 0.0055, COL_SL_COPPER, MAT_STEEL);
+            addRodL(sx * 0.194, 0.670, 1.70,  sx * 0.194, 0.440, 1.66, 0.0055, COL_SL_COPPER, MAT_STEEL);
           }
 
-          // Flared Smokestack (Chimney) at z=+1.58 (y <= 1.024, strictly below 1.09!)
-          addCylY(0, 0.755, 0.992, 1.58, 0.060, 0.064, 14, COL_SL_IRON, MAT_MATTE, false);
-          addCylY(0, 0.992, 1.020, 1.58, 0.064, 0.078, 14, COL_SL_BRASS, MAT_STEEL, true);
-          addCylY(0, 1.020, 1.024, 1.58, 0.058, 0.058, 12, [0.03, 0.03, 0.035], MAT_MATTE, true);
+          // Refined Japanese Smoke Deflectors (除煙板) + Boiler Flank Handrails, Stanchions & Copper/Brass Piping
+          for (const sx of [-1, 1]) {
+            const xD = sx * 0.258;
+            const ht = 0.0055;
+            const p0 = [xD + sx * ht, 0.370, 1.24];
+            const p1 = [xD + sx * ht, 0.370, 1.85];
+            const p2 = [xD + sx * ht, 0.635, 1.85];
+            const p3 = [xD + sx * ht, 0.758, 1.66];
+            const p4 = [xD + sx * ht, 0.758, 1.24];
+            const q0 = [xD - sx * ht, 0.370, 1.24];
+            const q1 = [xD - sx * ht, 0.370, 1.85];
+            const q2 = [xD - sx * ht, 0.635, 1.85];
+            const q3 = [xD - sx * ht, 0.758, 1.66];
+            const q4 = [xD - sx * ht, 0.758, 1.24];
+            emitDir(p0, p1, p2, p3, sx, 0, 0, COL_SL_BLACK, MAT_SL_SATIN);
+            emitDir(p0, p3, p4, p4, sx, 0, 0, COL_SL_BLACK, MAT_SL_SATIN);
+            emitDir(q0, q3, q2, q1, -sx, 0, 0, COL_SL_IRON, MAT_MATTE);
+            emitDir(q0, q4, q3, q3, -sx, 0, 0, COL_SL_IRON, MAT_MATTE);
+            // Rim seals (front, bevel, top, rear)
+            emitDir(q1, p1, p2, q2, 0, 0, 1, COL_SL_DARK_STEEL, MAT_STEEL);
+            emitDir(q2, p2, p3, q3, 0, 0.7, 0.7, COL_SL_DARK_STEEL, MAT_STEEL);
+            emitDir(q3, p3, p4, q4, 0, 1, 0, COL_SL_DARK_STEEL, MAT_STEEL);
+            emitDir(q4, p4, p0, q0, 0, 0, -1, COL_SL_DARK_STEEL, MAT_STEEL);
+            // Crisp white lower stripe + raised steel stiffening border rib + brass edge rail + support stays
+            addRodL(xD + sx * 0.008, 0.386, 1.25, xD + sx * 0.008, 0.386, 1.84, 0.0034, COL_SL_WHITE, MAT_PAINT);
+            addRodL(xD + sx * 0.008, 0.758, 1.25, xD + sx * 0.008, 0.758, 1.66, 0.0032, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xD + sx * 0.008, 0.758, 1.66, xD + sx * 0.008, 0.635, 1.84, 0.0032, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xD + sx * 0.008, 0.635, 1.84, xD + sx * 0.008, 0.374, 1.84, 0.0028, COL_SL_DARK_STEEL, MAT_STEEL);
+            addRodL(xD - sx * 0.005, 0.60, 1.48, sx * 0.175, 0.60, 1.48, 0.006, COL_SL_IRON, MAT_STEEL);
+            addRodL(xD - sx * 0.005, 0.60, 1.76, sx * 0.175, 0.60, 1.76, 0.006, COL_SL_IRON, MAT_STEEL);
 
-          // Front Round Cannon Headlamp (y=0.855, z=1.82)
-          addBoxL(0, 0.798, 1.80, 0.030, 0.030, 0.036, COL_SL_IRON, MAT_STEEL);
-          addCylZ(0, 0.852, 1.74, 1.875, 0.048, 0.048, 14, COL_SL_IRON, MAT_HAKONIWA, true, false);
-          addCylZ(0, 0.852, 1.875, 1.892, 0.053, 0.053, 14, COL_SL_BRASS, MAT_STEEL, true, true);
+            // Boiler-side brass handrail + 5 stanchion posts + copper injector pipe + brass reversing reach rod!
+            addRodL(sx * 0.200, 0.638, -0.02, sx * 0.200, 0.638, 1.80, 0.0042, COL_SL_BRASS, MAT_STEEL);
+            for (const sz of [0.10, 0.48, 0.86, 1.24, 1.62]) {
+              addRodL(sx * 0.178, 0.638, sz, sx * 0.202, 0.638, sz, 0.0032, COL_SL_BRASS, MAT_STEEL);
+            }
+            // Lower copper feedwater pipe & brass control rod along boiler flank (signature KATO detail!)
+            addRodL(sx * 0.194, 0.510, -0.02, sx * 0.194, 0.510, 1.24, 0.0046, COL_SL_COPPER, MAT_STEEL);
+            addRodL(sx * 0.196, 0.452, -0.02, sx * 0.196, 0.452, 1.22, 0.0038, COL_SL_BRASS, MAT_STEEL);
+            // Curved brass sanding pipes (砂撒き管) descending from sand dome down boiler flank
+            addRodL(sx * 0.088, 0.815, 0.99, sx * 0.188, 0.695, 0.99, 0.0038, COL_SL_BRASS, MAT_STEEL);
+            addRodL(sx * 0.188, 0.695, 0.99, sx * 0.192, 0.375, 0.95, 0.0038, COL_SL_BRASS, MAT_STEEL);
+            addRodL(sx * 0.088, 0.815, 1.03, sx * 0.188, 0.695, 1.04, 0.0034, COL_SL_BRASS, MAT_STEEL);
+            addRodL(sx * 0.188, 0.695, 1.04, sx * 0.192, 0.375, 1.07, 0.0034, COL_SL_BRASS, MAT_STEEL);
+          }
+
+          // Flared Smokestack (Chimney) with cast-iron flared base saddle at z=+1.56 (y <= 1.026, strictly < 1.09!)
+          addCylY(0, 0.748, 0.798, 1.56, 0.088, 0.062, 18, COL_SL_IRON, MAT_SL_SATIN, false);
+          addCylY(0, 0.798, 0.990, 1.56, 0.060, 0.064, 18, COL_SL_IRON, MAT_SL_SATIN, false);
+          addCylY(0, 0.990, 1.020, 1.56, 0.064, 0.080, 18, COL_SL_BRASS, MAT_STEEL, true);
+          addCylY(0, 1.020, 1.025, 1.56, 0.056, 0.056, 16, [0.03, 0.03, 0.035], MAT_MATTE, true);
+
+          // Front Round Cannon Headlamp (LP-403 style, y=0.860, z=1.82)
+          addBoxL(0, 0.805, 1.80, 0.028, 0.030, 0.032, COL_SL_IRON, MAT_STEEL);
+          addCylZ(0, 0.858, 1.745, 1.875, 0.048, 0.048, 18, COL_SL_IRON, MAT_HAKONIWA, true, false);
+          addCylZ(0, 0.858, 1.875, 1.892, 0.054, 0.054, 18, COL_SL_BRASS, MAT_STEEL, true, true);
           const hOn = lightsOn && travelDir >= 0;
-          addCylZ(0, 0.852, 1.892, 1.899, 0.042, 0.042, 14,
-            hOn ? [1.0, 0.93, 0.68] : [0.54, 0.52, 0.46],
-            [0.45, 0, hOn ? 1.85 : 0.0, 0], false, true);
+          addCylZ(0, 0.858, 1.892, 1.899, 0.043, 0.043, 18,
+            hOn ? [1.0, 0.94, 0.70] : [0.56, 0.54, 0.48],
+            [0.45, 0, hOn ? 1.90 : 0.0, 0], false, true);
 
-          // Sand Dome (z=+1.00) & Steam Dome (z=+0.52) + Brass Safety Valve / Whistle (z=+0.18)
-          addCylY(0, 0.745, 0.775, 1.00, 0.102, 0.094, 14, COL_SL_BRASS, MAT_STEEL, false);
-          addCylY(0, 0.775, 0.875, 1.00, 0.090, 0.082, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
-          addCylY(0, 0.875, 0.918, 1.00, 0.082, 0.048, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
+          // Smooth Hemispherical Sand Dome (z=+1.01) & Steam Dome (z=+0.52)
+          addCylY(0, 0.745, 0.778, 1.01, 0.104, 0.092, 20, COL_SL_BRASS, MAT_STEEL, false);
+          addCylY(0, 0.778, 0.856, 1.01, 0.090, 0.088, 20, COL_SL_BLACK, MAT_HAKONIWA, false);
+          addDomeCapY(0, 0.856, 1.01, 0.088, 0.068, 20, COL_SL_BLACK, MAT_HAKONIWA);
 
-          addCylY(0, 0.745, 0.775, 0.52, 0.108, 0.100, 14, COL_SL_BRASS, MAT_STEEL, false);
-          addCylY(0, 0.775, 0.888, 0.52, 0.096, 0.086, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
-          addCylY(0, 0.888, 0.934, 0.52, 0.086, 0.050, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
+          addCylY(0, 0.745, 0.778, 0.52, 0.110, 0.098, 20, COL_SL_BRASS, MAT_STEEL, false);
+          addCylY(0, 0.778, 0.868, 0.52, 0.096, 0.093, 20, COL_SL_BLACK, MAT_HAKONIWA, false);
+          addDomeCapY(0, 0.868, 0.52, 0.093, 0.072, 20, COL_SL_BLACK, MAT_HAKONIWA);
 
-          // Twin brass safety valves & steam whistle
-          addCylY(-0.032, 0.755, 0.858, 0.18, 0.018, 0.015, 10, COL_SL_BRASS, MAT_STEEL, true);
-          addCylY( 0.032, 0.755, 0.858, 0.18, 0.018, 0.015, 10, COL_SL_BRASS, MAT_STEEL, true);
-          addCylY( 0.0,   0.755, 0.886, 0.12, 0.016, 0.014, 10, COL_SL_BRASS, MAT_STEEL, true);
+          // Steam Turbogenerator (タービン発電機), Twin Brass Safety Valves & Brass 5-Chime Whistle
+          addCylX(-0.075, 0.075, 0.800, 0.25, 0.026, 14, COL_SL_IRON, MAT_STEEL, true, true);
+          addCylY(-0.034, 0.755, 0.856, 0.15, 0.017, 0.014, 12, COL_SL_BRASS, MAT_STEEL, true);
+          addCylY( 0.034, 0.755, 0.856, 0.15, 0.017, 0.014, 12, COL_SL_BRASS, MAT_STEEL, true);
+          addCylY( 0.0,   0.755, 0.888, 0.09, 0.016, 0.014, 12, COL_SL_BRASS, MAT_STEEL, true);
+          addRodL(0.0, 0.865, 0.09, 0.0, 0.865, -0.04, 0.0028, COL_SL_BRASS, MAT_STEEL);
 
-          // D. Engineer Cab (z = -0.68 .. -0.04) with warm amber firebox glow & SL-58 plates
-          // Cab floor deck
-          addBoxL(0, 0.340, -0.36, 0.258, 0.018, 0.32, COL_SL_IRON, MAT_MATTE);
-          // Front cab bulkhead (hugging boiler rear) + forward spectacle windows
+          // D. Detailed Engineer Cab (z = -0.68 .. -0.04) with Amber Firebox, Footsteps & Overhanging Roof
+          addBoxL(0, 0.340, -0.36, 0.258, 0.018, 0.32, COL_SL_FRAME, MAT_MATTE);
           addBoxL(0, 0.600, -0.055, 0.258, 0.260, 0.015, COL_SL_BLACK, MAT_HAKONIWA);
           for (const sx of [-1, 1]) {
             addBoxL(sx * 0.175, 0.725, -0.036, 0.032, 0.048, 0.005, COL_SL_BRASS, MAT_STEEL);
@@ -13671,84 +13830,100 @@
               interiorOn ? [1.0, 0.74, 0.36] : COL_GLASS_TINT,
               [0.2, 0, interiorOn ? 0.85 : 0.0, 0]);
           }
-          // Glowing firebox backhead inside cab
+          // Glowing firebox backhead & brass gauge cluster inside cab
           addBoxL(0, 0.495, -0.10, 0.11, 0.095, 0.028, COL_SL_IRON, MAT_MATTE);
-          addBoxL(0, 0.455, -0.132, 0.055, 0.042, 0.008, [1.0, 0.46, 0.10], [0.1, 0, 1.05, 0]);
-          // Cab side walls with warm glowing side windows & SL-58 plates
+          addBoxL(0, 0.455, -0.132, 0.055, 0.042, 0.008, [1.0, 0.46, 0.10], [0.1, 0, 1.15, 0]);
+          addCylZ(-0.04, 0.56, -0.132, -0.128, 0.016, 0.016, 10, COL_SL_BRASS, MAT_STEEL, true, true);
+          addCylZ( 0.04, 0.56, -0.132, -0.128, 0.016, 0.016, 10, COL_SL_BRASS, MAT_STEEL, true, true);
+
           const cabWinCol = interiorOn ? [1.0, 0.72, 0.32] : COL_GLASS_TINT;
           const cabWinMat = [0.22, 0, interiorOn ? 0.95 : 0.0, 0];
           for (const sx of [-1, 1]) {
             const xW = sx * 0.252;
-            // Lower cab wall + upper lintel + front/rear corner pillars
             addBoxL(xW, 0.445, -0.36, 0.010, 0.115, 0.31, COL_SL_BLACK, MAT_HAKONIWA);
             addBoxL(xW, 0.822, -0.36, 0.010, 0.050, 0.31, COL_SL_BLACK, MAT_HAKONIWA);
             addBoxL(xW, 0.665, -0.085, 0.010, 0.112, 0.035, COL_SL_BLACK, MAT_HAKONIWA);
             addBoxL(xW, 0.665, -0.625, 0.010, 0.112, 0.045, COL_SL_BLACK, MAT_HAKONIWA);
-            // Warm cab window pane + brass frame + center mullion
+            // Warm cab window pane + brass frame + sliding double-sash mullion + arm-rest sill
             addBoxL(sx * 0.246, 0.665, -0.355, 0.004, 0.104, 0.225, cabWinCol, cabWinMat);
-            addBoxL(sx * 0.260, 0.560, -0.355, 0.005, 0.008, 0.232, COL_SL_BRASS, MAT_STEEL);
+            addBoxL(sx * 0.260, 0.560, -0.355, 0.006, 0.008, 0.232, COL_SL_BRASS, MAT_STEEL);
             addBoxL(sx * 0.260, 0.770, -0.355, 0.005, 0.008, 0.232, COL_SL_BRASS, MAT_STEEL);
             addBoxL(sx * 0.260, 0.665, -0.355, 0.005, 0.104, 0.008, COL_SL_BRASS, MAT_STEEL);
-            // Side white waist stripe & brass handrail
+            // Crisp white waist stripe, brass cab grab rails & under-cab iron entry ladder!
             addBoxL(sx * 0.265, 0.365, -0.36, 0.003, 0.0065, 0.31, COL_SL_WHITE, MAT_PAINT);
-            addRodL(sx * 0.270, 0.36, -0.65, sx * 0.270, 0.56, -0.65, 0.0042, COL_SL_BRASS, MAT_STEEL);
+            addRodL(sx * 0.270, 0.35, -0.65, sx * 0.270, 0.59, -0.65, 0.0042, COL_SL_BRASS, MAT_STEEL);
+            addRodL(sx * 0.245, 0.33, -0.62, sx * 0.245, 0.14, -0.62, 0.0040, COL_SL_IRON, MAT_STEEL);
+            addRodL(sx * 0.245, 0.33, -0.54, sx * 0.245, 0.14, -0.54, 0.0040, COL_SL_IRON, MAT_STEEL);
+            addBoxL(sx * 0.245, 0.15, -0.58, 0.012, 0.005, 0.045, COL_SL_IRON, MAT_STEEL);
+            addBoxL(sx * 0.245, 0.23, -0.58, 0.012, 0.005, 0.045, COL_SL_IRON, MAT_STEEL);
             // Side crimson-brass SL-58 number plate
             addBoxL(sx * 0.264, 0.456, -0.355, 0.003, 0.036, 0.092, COL_SL_IRON, MAT_STEEL);
             slSideQuad(sx, 0.422, -0.443, 0.490, -0.267, sx * 0.269, [1, 1, 1], MAT_SL_SIGN, UV_NUM_SL58);
           }
-          // Arched overhanging cab roof (|x| <= 0.285, y <= 0.978)
+          // Smoothly arched overhanging cab roof (|x| <= 0.285, y <= 0.978) + rain-drip gutters
           const cabRoofPts = [
-            [-0.284, 0.865], [-0.210, 0.915], [-0.105, 0.948],
-            [ 0.105, 0.948], [ 0.210, 0.915], [ 0.284, 0.865]
+            [-0.284, 0.865], [-0.225, 0.908], [-0.145, 0.938], [-0.055, 0.952],
+            [ 0.055, 0.952], [ 0.145, 0.938], [ 0.225, 0.908], [ 0.284, 0.865]
           ];
           const cz0 = -0.74, cz1 = -0.01;
           for (let i = 0; i < cabRoofPts.length - 1; i++) {
             const [xA, yA] = cabRoofPts[i], [xB, yB] = cabRoofPts[i + 1];
-            const mx = (xA + xB) * 0.5;
-            emitDir([xA, yA, cz1], [xB, yB, cz1], [xB, yB, cz0], [xA, yA, cz0], mx * 1.4, 1.0, 0, COL_SL_IRON, MAT_HAKONIWA);
-            emitDir([xA, yA - 0.012, cz0], [xB, yB - 0.012, cz0], [xB, yB - 0.012, cz1], [xA, yA - 0.012, cz1], mx * 1.4, -1.0, 0, COL_SL_IRON, MAT_MATTE);
+            const nA = [xA * 1.6, 1.0, 0], nB = [xB * 1.6, 1.0, 0];
+            emitSmoothQuad([xA, yA, cz1], nA, [xB, yB, cz1], nB, [xB, yB, cz0], nB, [xA, yA, cz0], nA, COL_SL_IRON, MAT_HAKONIWA);
+            emitDir([xA, yA - 0.012, cz0], [xB, yB - 0.012, cz0], [xB, yB - 0.012, cz1], [xA, yA - 0.012, cz1], (xA + xB), -1.0, 0, COL_SL_FRAME, MAT_MATTE);
           }
-          // Cab roof front & rear edge fascias + sliding roof hatch
-          addBoxL(0, 0.958, -0.37, 0.072, 0.014, 0.115, COL_SL_BLACK, MAT_HAKONIWA);
+          addRodL(-0.284, 0.864, cz0, -0.284, 0.864, cz1, 0.004, COL_SL_BRASS, MAT_STEEL);
+          addRodL( 0.284, 0.864, cz0,  0.284, 0.864, cz1, 0.004, COL_SL_BRASS, MAT_STEEL);
+          addBoxL(0, 0.962, -0.37, 0.072, 0.014, 0.115, COL_SL_BLACK, MAT_HAKONIWA);
           addBoxL(0, 0.870, -0.055, 0.240, 0.032, 0.014, COL_SL_BLACK, MAT_HAKONIWA);
 
-          // E. Coupled Coal Tender (z = -2.00 .. -0.78)
-          // Drawbar bridge between cab & tender
-          addBoxL(0, 0.285, -0.73, 0.180, 0.018, 0.09, COL_SL_IRON, MAT_MATTE);
-          // Tender underframe
-          addBoxL(0, 0.212, -1.39, 0.242, 0.032, 0.60, COL_SL_IRON, MAT_MATTE);
-          // Twin 2-axle classic archbar bogies under tender
+          // E. Riveted Coal Tender (z = -2.00 .. -0.78)
+          addBoxL(0, 0.285, -0.73, 0.180, 0.018, 0.09, COL_SL_FRAME, MAT_MATTE);
+          addBoxL(0, 0.212, -1.39, 0.242, 0.032, 0.60, COL_SL_FRAME, MAT_MATTE);
+          // Twin 2-axle classic archbar bogies under tender with coil springs & axleboxes
           for (const bgz of [-1.06, -1.72]) {
             for (const sx of [-1, 1]) {
               addBoxL(sx * 0.196, 0.094, bgz, 0.014, 0.022, 0.18, COL_SL_IRON, MAT_STEEL);
+              addBoxL(sx * 0.206, 0.104, bgz, 0.008, 0.018, 0.036, COL_SL_DARK_STEEL, MAT_STEEL);
             }
             for (const az of [bgz - 0.125, bgz + 0.125]) {
-              addCylX(-0.156, 0.156, 0.080, az, 0.014, 8, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+              addCylX(-0.156, 0.156, 0.080, az, 0.014, 10, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
               for (const sx of [-1, 1]) {
-                addCylX(sx < 0 ? sx * 0.168 : sx * 0.148, sx < 0 ? sx * 0.148 : sx * 0.168, 0.080, az, 0.042, 10, COL_SL_STEEL, MAT_STEEL, true, true);
+                addCylX(sx < 0 ? sx * 0.168 : sx * 0.148, sx < 0 ? sx * 0.148 : sx * 0.168, 0.080, az, 0.042, 14, COL_SL_STEEL, MAT_STEEL, true, true);
+                addBoxL(sx * 0.206, 0.082, az, 0.010, 0.016, 0.018, COL_SL_DARK_STEEL, MAT_STEEL);
               }
             }
           }
-          // Main riveted steel water/coal tank body + brass pinstripes + side SL-58 plate
+          // Main riveted steel water/coal tank body + vertical panel ribs + brass pinstripes + SL-58 plate
           addBoxL(0, 0.455, -1.39, 0.248, 0.215, 0.59, COL_SL_BLACK, MAT_HAKONIWA);
-          addBoxL(0, 0.692, -1.39, 0.258, 0.026, 0.60, COL_SL_IRON, MAT_HAKONIWA);
+          addBoxL(0, 0.692, -1.39, 0.260, 0.026, 0.60, COL_SL_IRON, MAT_SL_SATIN);
           for (const sx of [-1, 1]) {
             addBoxL(sx * 0.252, 0.285, -1.39, 0.003, 0.008, 0.585, COL_SL_BRASS, MAT_STEEL);
             addBoxL(sx * 0.252, 0.640, -1.39, 0.003, 0.008, 0.585, COL_SL_BRASS, MAT_STEEL);
+            // Vertical riveted panel seam ribs along tender sides
+            for (const rz of [-1.84, -1.60, -1.18, -0.94]) {
+              addBoxL(sx * 0.251, 0.462, rz, 0.003, 0.170, 0.006, COL_SL_IRON, MAT_STEEL);
+            }
             addBoxL(sx * 0.251, 0.460, -1.39, 0.003, 0.040, 0.118, COL_SL_IRON, MAT_STEEL);
             slSideQuad(sx, 0.425, -1.500, 0.495, -1.280, sx * 0.256, [1, 1, 1], MAT_SL_SIGN, UV_NUM_SL58);
           }
-          // Sculpted faceted black-anthracite coal heap inside tender bunker
-          addBoxL(0, 0.728, -1.26, 0.215, 0.036, 0.41, COL_SL_COAL, MAT_HAKONIWA);
-          addBoxL(-0.04, 0.768, -1.20, 0.165, 0.032, 0.28, COL_SL_COAL, MAT_MATTE);
-          addBoxL( 0.05, 0.785, -1.30, 0.130, 0.032, 0.22, COL_SL_COAL, MAT_HAKONIWA);
-          addBoxL(-0.02, 0.808, -1.24, 0.095, 0.024, 0.14, [0.09, 0.095, 0.11], MAT_HAKONIWA);
-          // Tender rear bulkhead ladder rungs + rear lantern + coupler bar to Car 1
+          // Multi-layered granular anthracite coal heap inside tender bunker + rear water-filler hatch
+          addBoxL(0, 0.726, -1.24, 0.215, 0.034, 0.39, COL_SL_COAL, MAT_HAKONIWA);
+          addBoxL(-0.05, 0.764, -1.16, 0.150, 0.030, 0.24, COL_SL_COAL, MAT_MATTE);
+          addBoxL( 0.06, 0.774, -1.28, 0.135, 0.030, 0.22, [0.08, 0.088, 0.105], MAT_HAKONIWA);
+          addBoxL(-0.03, 0.798, -1.22, 0.095, 0.024, 0.15, COL_SL_COAL, MAT_HAKONIWA);
+          addBoxL( 0.04, 0.792, -1.12, 0.070, 0.022, 0.11, [0.095, 0.102, 0.120], MAT_HAKONIWA);
+          addBoxL(-0.09, 0.776, -1.34, 0.075, 0.020, 0.10, COL_SL_COAL, MAT_MATTE);
+          // Rear water-filler hatch & brass lid
+          addBoxL(0, 0.728, -1.80, 0.110, 0.018, 0.085, COL_SL_IRON, MAT_STEEL);
+          addBoxL(0, 0.748, -1.80, 0.085, 0.008, 0.065, COL_SL_DARK_STEEL, MAT_STEEL);
+          // Tender rear bulkhead ladder rungs + rear brass-rimmed lantern + coupler diaphragm to Car 1
           addRodL(0.14, 0.28, -1.995, 0.14, 0.69, -1.995, 0.004, COL_SL_DARK_STEEL, MAT_STEEL);
           addRodL(0.20, 0.28, -1.995, 0.20, 0.69, -1.995, 0.004, COL_SL_DARK_STEEL, MAT_STEEL);
           for (const ry of [0.34, 0.44, 0.54, 0.64]) {
             addRodL(0.14, ry, -1.995, 0.20, ry, -1.995, 0.0035, COL_SL_DARK_STEEL, MAT_STEEL);
           }
+          addCylZ(-0.14, 0.62, -2.012, -1.988, 0.024, 0.024, 12, COL_SL_BRASS, MAT_STEEL, true, true);
           addBoxL(0, 0.22, -2.01, 0.135, 0.042, 0.024, COL_SL_IRON, MAT_STEEL);
           addBoxL(0, 0.42, -2.035, 0.115, 0.18, 0.045, [0.14, 0.14, 0.16], MAT_MATTE);
           return;
@@ -14820,25 +14995,27 @@
             noseQuad(-0.048, 0.214, 0.048, 0.258, 0.011, [1.0, 1.0, 1.0], [MAT_STEEL[0], 0, 0, 5.0], numUV);
           }
 
-          // 7d. 3D Windshield Wipers (matched to 2-pane vs 3-pane vs panoramic glass!)
-          const zWip = zNose(0.15, isYNB ? yWinBot + 0.015 : 0.43) + endSign * 0.007;
-          if (isSeaside) {
-            // Classic brass pantograph-style wiper arms perched from bottom sill
-            addRodL(-0.18, 0.415, zWip, -0.095, 0.530, zWip - endSign * 0.003, 0.0036, [0.58, 0.51, 0.36], MAT_STEEL);
-            addRodL( 0.18, 0.415, zWip,  0.095, 0.530, zWip - endSign * 0.003, 0.0036, [0.58, 0.51, 0.36], MAT_STEEL);
-          } else if (isYNB) {
-            addRodL(-0.17, yWinBot + 0.008, zWip, -0.055, yWinBot + 0.083, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
-            addRodL( 0.17, yWinBot + 0.008, zWip,  0.055, yWinBot + 0.083, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
-          } else if (isLoop) {
-            addRodL(-0.19, 0.415, zWip, -0.08, 0.545, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
-            addRodL( 0.19, 0.415, zWip,  0.08, 0.545, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
-          } else {
-            addRodL(-0.21, 0.415, zWip, -0.145, 0.515, zWip - endSign * 0.006, 0.003, COL_STEEL_DARK, MAT_STEEL);
-            addRodL( 0.21, 0.415, zWip,  0.145, 0.515, zWip - endSign * 0.006, 0.003, COL_STEEL_DARK, MAT_STEEL);
-            addRodL( 0.045, 0.415, zNose(0, 0.42) + endSign * 0.005, -0.02, 0.505, zNose(0, 0.50) + endSign * 0.005, 0.0028, COL_STEEL_DARK, MAT_STEEL);
+          // 7d. 3D Windshield Wipers (matched to 2-pane vs 3-pane vs panoramic glass; omitted on vintage SL passenger coach!)
+          if (!isSteam) {
+            const zWip = zNose(0.15, isYNB ? yWinBot + 0.015 : 0.43) + endSign * 0.007;
+            if (isSeaside) {
+              // Classic brass pantograph-style wiper arms perched from bottom sill
+              addRodL(-0.18, 0.415, zWip, -0.095, 0.530, zWip - endSign * 0.003, 0.0036, [0.58, 0.51, 0.36], MAT_STEEL);
+              addRodL( 0.18, 0.415, zWip,  0.095, 0.530, zWip - endSign * 0.003, 0.0036, [0.58, 0.51, 0.36], MAT_STEEL);
+            } else if (isYNB) {
+              addRodL(-0.17, yWinBot + 0.008, zWip, -0.055, yWinBot + 0.083, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
+              addRodL( 0.17, yWinBot + 0.008, zWip,  0.055, yWinBot + 0.083, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
+            } else if (isLoop) {
+              addRodL(-0.19, 0.415, zWip, -0.08, 0.545, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
+              addRodL( 0.19, 0.415, zWip,  0.08, 0.545, zWip - endSign * 0.005, 0.0032, COL_STEEL_DARK, MAT_STEEL);
+            } else {
+              addRodL(-0.21, 0.415, zWip, -0.145, 0.515, zWip - endSign * 0.006, 0.003, COL_STEEL_DARK, MAT_STEEL);
+              addRodL( 0.21, 0.415, zWip,  0.145, 0.515, zWip - endSign * 0.006, 0.003, COL_STEEL_DARK, MAT_STEEL);
+              addRodL( 0.045, 0.415, zNose(0, 0.42) + endSign * 0.005, -0.02, 0.505, zNose(0, 0.50) + endSign * 0.005, 0.0028, COL_STEEL_DARK, MAT_STEEL);
+            }
           }
 
-          // 7e. Destination Displays: single nostalgic cream enamel rollsign on C-300 (NO modern blue LED!), centered upper LEDs on Y-200
+          // 7e. Destination Displays: single nostalgic cream enamel rollsign on C-300, clean vintage observation panes on SL-58 coach
           if (isSeaside) {
             const signMat = [0.22, 0, lightsOn ? 0.58 : 0.04, 5.0];
             // Single classic hanging destination board perched cleanly inside right upper pane
@@ -14847,6 +15024,10 @@
             noseQuad(0.064, 0.638, 0.222, 0.646, 0.005, [172 / 255, 148 / 255, 98 / 255], MAT_STEEL);
             // Classic round vintage route disc silhouette above center divider on apron brow
             addBoxL(0, 0.692, zNose(0, 0.692) + endSign * (visorOut + 0.002), 0.195, 0.005, 0.006, [172 / 255, 148 / 255, 98 / 255], MAT_STEEL);
+          } else if (isSteam) {
+            // Vintage SL passenger coach rear: clean brass-framed observation windows (no modern corner LED boxes!)
+            const zBr = zNose(0, 0.652) + endSign * 0.007;
+            addRodL(-0.232, 0.652, zBr, 0.232, 0.652, zBr, 0.004, colSash, MAT_STEEL);
           } else if (isYNB) {
             const ledMat = [0.22, 0, lightsOn ? 1.15 : 0.08, 5.0];
             noseQuad(-0.155, 0.626, -0.025, 0.674, -0.004, [1.0, 1.0, 1.0], ledMat, typeUV);
@@ -14865,9 +15046,9 @@
           const tCol = tailOn ? [1.0, 0.14, 0.12] : [0.44, 0.16, 0.16];
           const tMat = [0.55, 0, tailOn ? 1.45 : 0.0, 0];
 
-          if (isSeaside) {
+          if (isSeaside || isSteam) {
             // Re-declare clean 3D cylinder helper inside branch for true round Showa drum lamps
-            const addLampDrum = (cx, cy, zBase, len, r, segs, col, mat) => {
+            const addLampDrum = (cx, cy, zBase, len, r, segs, col, mat, capBack = true) => {
               const z0 = zBase, z1 = zBase + endSign * len;
               const ring0 = [], ring1 = [];
               for (let i = 0; i < segs; i++) {
@@ -14883,28 +15064,37 @@
               for (let i = 0; i < segs; i++) {
                 const j = (i + 1) % segs;
                 emitQuadDir([cx, cy, z1], ring1[i], ring1[j], ring1[j], 0, 0, endSign, col, mat);
-                emitQuadDir([cx, cy, z0], ring0[j], ring0[i], ring0[i], 0, 0, -endSign, col, mat);
+                if (capBack) emitQuadDir([cx, cy, z0], ring0[j], ring0[i], ring0[i], 0, 0, -endSign, col, mat);
               }
             };
-            // C-300 Signature: TRUE 3D ROUND Cylindrical Rooftop Cannon Headlight Drum w/ Warm Tungsten Bulb!
-            const zDrumBack = zNose(0, 0.752) + endSign * (visorOut - 0.040);
-            // Solid cast mounting saddle foot anchoring barrel cleanly onto curved roof visor
-            addBoxL(0, 0.742, zDrumBack + endSign * 0.028, 0.032, 0.024, 0.030, colBody, MAT_HAKONIWA);
-            // Forest-green enameled cylindrical barrel
-            addLampDrum(0, 0.778, zDrumBack, 0.072, 0.044, 12, colBody, MAT_HAKONIWA);
-            // Protruding antique brass bezel ring + warm tungsten halogen glass lens
-            const warmHeadCol = headOn ? [1.0, 0.91, 0.66] : [0.58, 0.55, 0.48];
-            const warmHeadMat = [0.45, 0, headOn ? 1.38 : 0.0, 0];
-            addLampDrum(0, 0.778, zDrumBack + endSign * 0.068, 0.011, 0.048, 12, [172 / 255, 148 / 255, 98 / 255], MAT_STEEL);
-            addLampDrum(0, 0.778, zDrumBack + endSign * 0.076, 0.006, 0.038, 12, warmHeadCol, warmHeadMat);
+            if (isSeaside) {
+              // C-300 Signature: TRUE 3D ROUND Cylindrical Rooftop Cannon Headlight Drum w/ Warm Tungsten Bulb!
+              const zDrumBack = zNose(0, 0.752) + endSign * (visorOut - 0.040);
+              // Solid cast mounting saddle foot anchoring barrel cleanly onto curved roof visor
+              addBoxL(0, 0.742, zDrumBack + endSign * 0.028, 0.032, 0.024, 0.030, colBody, MAT_HAKONIWA);
+              // Forest-green enameled cylindrical barrel
+              addLampDrum(0, 0.778, zDrumBack, 0.072, 0.044, 12, colBody, MAT_HAKONIWA);
+              // Protruding antique brass bezel ring + warm tungsten halogen glass lens
+              const warmHeadCol = headOn ? [1.0, 0.91, 0.66] : [0.58, 0.55, 0.48];
+              const warmHeadMat = [0.45, 0, headOn ? 1.38 : 0.0, 0];
+              addLampDrum(0, 0.778, zDrumBack + endSign * 0.068, 0.011, 0.048, 12, [172 / 255, 148 / 255, 98 / 255], MAT_STEEL);
+              addLampDrum(0, 0.778, zDrumBack + endSign * 0.076, 0.006, 0.038, 12, warmHeadCol, warmHeadMat);
+            }
             // Twin TRUE 3D ROUND protruding lower corner marker / ruby taillight drums w/ brass bezels!
             for (const side of [-1, 1]) {
               const lx = side * 0.184;
-              const zl = zNose(lx, 0.296) + endSign * 0.004;
-              addLampDrum(lx, 0.296, zl, 0.016, 0.034, 10, [172 / 255, 148 / 255, 98 / 255], MAT_STEEL);
-              addLampDrum(lx, 0.296, zl + endSign * 0.014, 0.006, 0.026, 10,
+              const ly = isSteam ? 0.278 : 0.296;
+              const zl = zNose(lx, ly) + endSign * 0.004;
+              addLampDrum(lx, ly, zl, 0.016, isSteam ? 0.030 : 0.034, 12, isSteam ? colSash : [172 / 255, 148 / 255, 98 / 255], MAT_STEEL, true);
+              addLampDrum(lx, ly, zl + endSign * 0.0165, 0.006, isSteam ? 0.023 : 0.026, 12,
                 isLead ? (headOn ? [1.0, 0.88, 0.56] : [0.55, 0.52, 0.44]) : tCol,
-                isLead ? [0.45, 0, headOn ? 0.75 : 0, 0] : tMat);
+                isLead ? [0.45, 0, headOn ? 0.75 : 0, 0] : tMat, false);
+              if (isSteam) {
+                // Classic twin round steel rear buffers flanking rear coupler on vintage SL passenger coach
+                const zb = zNose(lx, 0.180) + endSign * 0.006;
+                addLampDrum(lx, 0.180, zb, 0.032, 0.014, 10, [0.30, 0.32, 0.36], MAT_STEEL, false);
+                addLampDrum(lx, 0.180, zb + endSign * 0.033, 0.010, 0.030, 12, [0.22, 0.24, 0.27], MAT_STEEL, true);
+              }
             }
           } else if (isYNB) {
             // Y-200 Signature: Fierce horizontal swept "Kirenaga" cat-eye twin-projector headlamps perched high below curved windshield!
