@@ -6488,12 +6488,12 @@
           return tex;
         }
 
-        // Dedicated 1024x1024 High-Res Train Sign & Number Plate Atlas Pair (3x7 grid, 332x136 px/slot)
+        // Dedicated 1024x1024 High-Res Train Sign & Number Plate Atlas Pair (3x8 grid, 332x120 px/slot)
         function createTrainSignAtlases() {
           const S_SIZE = 1024;
-          const CELL_W = 340, CELL_H = 144, PAD = 4;
+          const CELL_W = 340, CELL_H = 128, PAD = 4;
           const SW = CELL_W - PAD * 2; // 332
-          const SH = CELL_H - PAD * 2; // 136
+          const SH = CELL_H - PAD * 2; // 120
           const sAlb = document.createElement('canvas');
           sAlb.width = S_SIZE; sAlb.height = S_SIZE;
           const ctx = sAlb.getContext('2d');
@@ -6513,9 +6513,9 @@
             const x = col * CELL_W + PAD;
             const y = row * CELL_H + PAD;
             const w = SW, h = SH;
-            const inset = opts.inset != null ? opts.inset : 8;
-            const mainSz = opts.mainSz || (subTxt ? 58 : 74);
-            const subSz = opts.subSz || 21;
+            const inset = opts.inset != null ? opts.inset : 7;
+            const mainSz = opts.mainSz ? Math.round(opts.mainSz * 0.90) : (subTxt ? 52 : 66);
+            const subSz = opts.subSz ? Math.round(opts.subSz * 0.92) : 19;
             const fFam = opts.font || jpFont;
             const fWeight = opts.weight || 'bold';
 
@@ -6573,19 +6573,19 @@
             ctx.fillStyle = bgCol;
             ctx.fillRect(x, y, w, h);
             ctx.strokeStyle = borderCol;
-            ctx.lineWidth = 6.0;
-            ctx.strokeRect(x + 12, y + 12, w - 24, h - 24);
+            ctx.lineWidth = 5.5;
+            ctx.strokeRect(x + 11, y + 10, w - 22, h - 20);
             if (isBrass) {
               ctx.fillStyle = borderCol;
-              for (const [rx, ry] of [[x + 28, y + 28], [x + w - 28, y + 28], [x + 28, y + h - 28], [x + w - 28, y + h - 28]]) {
-                ctx.beginPath(); ctx.arc(rx, ry, 5.5, 0, Math.PI * 2); ctx.fill();
+              for (const [rx, ry] of [[x + 25, y + 24], [x + w - 25, y + 24], [x + 25, y + h - 24], [x + w - 25, y + h - 24]]) {
+                ctx.beginPath(); ctx.arc(rx, ry, 5.0, 0, Math.PI * 2); ctx.fill();
               }
             }
             ctx.fillStyle = textCol;
-            ctx.font = isBrass ? 'bold 66px Georgia, serif' : 'bold 70px sans-serif';
+            ctx.font = isBrass ? 'bold 60px Georgia, serif' : 'bold 62px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(label, x + w * 0.5, y + h * 0.53, w - 44);
+            ctx.fillText(label, x + w * 0.5, y + h * 0.53, w - 48);
           };
 
           // Row 0: Express, Umeda/Central, Local
@@ -6637,6 +6637,41 @@
           drawHiPlate(0, 6, 'Y-200', '#0f1f3b', '#cbd5e1', '#f1f5f9');
           drawHiPlate(1, 6, 'C-300', '#385644', '#c2a467', '#f3eee0', true);
           drawHiPlate(2, 6, 'L-500', '#1e242b', '#74b92e', '#ecfccb');
+
+          // Row 7: SL-58 crimson-brass locomotive plate, 銀河蒸気 tail/headboard, SL急行 type sign
+          drawHiPlate(0, 7, 'SL-58', '#8b161b', '#e2b857', '#fce7a2', true);
+          drawHiLed(1, 7, '銀河蒸気', 'STEAM EXPRESS', {
+            frame: '#2a1f10',
+            inset: 7,
+            bgAlb: '#121826',
+            borderAlb: '#d8b058',
+            borderW: 4.5,
+            mainAlb: '#fce9b5',
+            subAlb: '#e2b857',
+            bgEmi: '#0e1628',
+            borderEmi: '#d8b058',
+            emMain: '#ffe6a3',
+            emSub: '#f3c969',
+            font: serifJp,
+            subFont: 'Georgia, serif',
+            mainSz: 54,
+            subSz: 20
+          });
+          drawHiLed(2, 7, 'SL急行', 'STEAM', {
+            frame: '#2a1f10',
+            inset: 7,
+            bgAlb: '#6e1419',
+            borderAlb: '#e2b857',
+            borderW: 4.0,
+            mainAlb: '#fff3d1',
+            subAlb: '#f0cf86',
+            bgEmi: '#5c1015',
+            emMain: '#ffe9b0',
+            emSub: '#f3c969',
+            font: serifJp,
+            mainSz: 56,
+            subSz: 20
+          });
 
           return {
             signAlbTex: uploadTex(sAlb),
@@ -7173,6 +7208,50 @@
         }
       `;
 
+      // Lightweight GPU-rendered volumetric chimney steam puffs for SL-58 (WebGL 1.0 gl.POINTS)
+      const STEAM_VS = `
+        precision highp float;
+        attribute vec3 aPos;
+        attribute vec2 aMeta; // x: worldSize, y: alpha
+
+        uniform mat4 uViewProj;
+        uniform float uViewportHeight;
+
+        varying float vAlpha;
+
+        void main() {
+          vec4 clipPos = uViewProj * vec4(aPos, 1.0);
+          gl_Position = clipPos;
+          float viewZ = max(0.8, clipPos.w);
+          gl_PointSize = clamp(aMeta.x * (uViewportHeight * 1.18) / viewZ, 3.0, 96.0);
+          float nearFade = smoothstep(0.45, 1.6, viewZ);
+          vAlpha = aMeta.y * nearFade;
+        }
+      `;
+
+      const STEAM_FS = `
+        precision mediump float;
+        varying float vAlpha;
+        uniform float uNightFactor;
+
+        void main() {
+          vec2 c = gl_PointCoord - vec2(0.5);
+          float r2 = dot(c, c);
+          if (r2 > 0.25) discard;
+          float r = sqrt(max(r2, 0.0)) * 2.0;
+          float core = smoothstep(1.0, 0.14, r);
+          float soft = pow(core, 1.45) * (0.76 + 0.24 * smoothstep(0.55, 0.0, r));
+          float alpha = soft * vAlpha;
+          if (alpha < 0.01) discard;
+          // Subtle top-lit volumetric puff shading (brighter upper rim, softer shaded underside)
+          float topLit = clamp(0.74 - c.y * 0.44, 0.52, 1.08);
+          vec3 dayCol = vec3(0.96, 0.96, 0.94) * topLit;
+          vec3 nightCol = vec3(0.72, 0.76, 0.85) * (0.80 + 0.20 * topLit);
+          vec3 col = mix(dayCol, nightCol, uNightFactor);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
       function compileShader(type, src) {
         const sh = gl.createShader(type);
         gl.shaderSource(sh, src);
@@ -7194,13 +7273,14 @@
         return prog;
       }
 
-      let shadowProg, bgProg, mainProg, overlayProg, snowProg;
+      let shadowProg, bgProg, mainProg, overlayProg, snowProg, steamProg;
       try {
         shadowProg = createProgram(SHADOW_VS, SHADOW_FS);
         bgProg = createProgram(BG_VS, BG_FS);
         mainProg = createProgram(MAIN_VS, MAIN_FS);
         overlayProg = createProgram(OVERLAY_VS, OVERLAY_FS);
         snowProg = createProgram(SNOW_VS, SNOW_FS);
+        steamProg = createProgram(STEAM_VS, STEAM_FS);
       } catch (err) {
         console.error(err);
         showWebGLError('WebGL 著色器編譯失敗：' + err.message);
@@ -7279,6 +7359,21 @@
         uSnowFactor: gl.getUniformLocation(snowProg, 'uSnowFactor'),
         uNightFactor: gl.getUniformLocation(snowProg, 'uNightFactor')
       };
+
+      const steamLoc = {
+        aPos: gl.getAttribLocation(steamProg, 'aPos'),
+        aMeta: gl.getAttribLocation(steamProg, 'aMeta'),
+        uViewProj: gl.getUniformLocation(steamProg, 'uViewProj'),
+        uViewportHeight: gl.getUniformLocation(steamProg, 'uViewportHeight'),
+        uNightFactor: gl.getUniformLocation(steamProg, 'uNightFactor')
+      };
+
+      const STEAM_MAX = 80;
+      const steamVBO = gl.createBuffer();
+      const steamUpload = new Float32Array(STEAM_MAX * 5);
+      const steamPuffs = [];
+      let steamEmitAccum = [0, 0];
+      let steamSeeded = [false, false];
 
       const quadVBO = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, quadVBO);
@@ -9170,9 +9265,9 @@
       // Dedicated 1024x1024 High-Res Train Sign & Number Plate Atlas (3x7 grid, 340x144 cell, 2px inner safety margin)
       const signSlotRect = (col, row) => [
         (col * 340 + 6) / 1024,
-        (row * 144 + 6) / 1024,
+        (row * 128 + 6) / 1024,
         (col * 340 + 334) / 1024,
-        (row * 144 + 138) / 1024
+        (row * 128 + 122) / 1024
       ];
       const UV_LED_SNOW_TYPE  = signSlotRect(0, 2);
       const UV_LED_SNOW_DEST  = signSlotRect(1, 2);
@@ -9188,6 +9283,9 @@
       const UV_NUM_Y200       = signSlotRect(0, 6);
       const UV_NUM_C300       = signSlotRect(1, 6);
       const UV_NUM_L500       = signSlotRect(2, 6);
+      const UV_NUM_SL58       = signSlotRect(0, 7);
+      const UV_LED_STEAM_DEST = signSlotRect(1, 7);
+      const UV_LED_STEAM_TYPE = signSlotRect(2, 7);
       const UV_HAKONIWA_CAB = getTileRect('HAKONIWA_CAB');
       const UV_LED_EXPRESS  = signSlotRect(0, 0);
       const UV_LED_UMEDA    = signSlotRect(1, 0);
@@ -12808,6 +12906,24 @@
           badge: '環狀',
           badgeBg: '#5EA826',
           previewRow: -1
+        },
+        {
+          id: 'steam_classic',
+          series: 'SL-58',
+          name: '蒸気機関車 ★SL-58',
+          shortName: '蒸気機関車 SL-58',
+          mobileShort: 'SL-58',
+          subtitle: '銀河蒸気 · 復古客車編成',
+          category: 'original',
+          isExpress: false,
+          enagaLine: '',
+          styleTheme: 'steam',
+          cruiseFactor: 0.34,
+          accent: '#27272a',
+          dot: '#b91c1c',
+          badge: '蒸気',
+          badgeBg: '#991b1b',
+          previewRow: -1
         }
       ];
       const TRAIN_CATALOG_MAP = Object.fromEntries(TRAIN_CATALOG.map((t) => [t.id, t]));
@@ -12878,7 +12994,9 @@
             styleTheme: '',
             headWorldPos: [0, 0, 0],
             headWorldDir: [-1, 0, 0],
-            headActive: 1
+            headActive: 1,
+            chimneyWorldPos: null,
+            chimneyFwd: [0, 0, 1]
           },
           {
             id: 1,
@@ -12903,7 +13021,9 @@
             styleTheme: '',
             headWorldPos: [0, 0, 0],
             headWorldDir: [1, 0, 0],
-            headActive: 1
+            headActive: 1,
+            chimneyWorldPos: null,
+            chimneyFwd: [0, 0, 1]
           }
         ]
       };
@@ -13061,19 +13181,24 @@
         const isYNB = !isWrapLivery && styleTheme === 'ynb';
         const isSeaside = !isWrapLivery && styleTheme === 'seaside';
         const isLoop = !isWrapLivery && styleTheme === 'loop';
-        const isCustomTheme = isYNB || isSeaside || isLoop;
+        const isSteam = !isWrapLivery && styleTheme === 'steam';
+        const isCustomTheme = isYNB || isSeaside || isLoop || isSteam;
         const wUvs = isEnaga ? eUvs : kUvs;
         const wrapFlag = isEnaga ? 4.0 : 3.0;
         // Original, Shima Enaga & original theme trains always ride streamlined 1000-style bodies (exposed HVAC units)
         const effExpress = isExpress && !isWrapLivery && !isCustomTheme;
-        const numUV = isYNB
+        const numUV = isSteam
+          ? UV_NUM_SL58
+          : (isYNB
           ? UV_NUM_Y200
           : (isSeaside ? UV_NUM_C300
           : (isLoop ? UV_NUM_L500
           : (isEnaga
             ? (isEnagaSnow ? UV_NUM_S200 : UV_NUM_E100)
-            : (isOriginal ? (origLine === 'kyoto' ? UV_NUM_1300 : UV_NUM_1000) : (effExpress ? UV_NUM_9000 : UV_NUM_1000)))));
-        const destUV = isYNB
+            : (isOriginal ? (origLine === 'kyoto' ? UV_NUM_1300 : UV_NUM_1000) : (effExpress ? UV_NUM_9000 : UV_NUM_1000))))));
+        const destUV = isSteam
+          ? UV_LED_STEAM_DEST
+          : (isYNB
           ? UV_LED_YNB_DEST
           : (isSeaside ? UV_LED_SEA_DEST
           : (isLoop ? UV_LED_LOOP_DEST
@@ -13081,43 +13206,51 @@
             ? (isEnagaSnow ? UV_LED_SNOW_DEST : UV_LED_ENAGA_DEST)
             : (isOriginal
               ? (origLine === 'kyoto' ? UV_LED_KYOTO : (origLine === 'takarazuka' ? UV_LED_TAKARAZUKA : UV_LED_KOBE))
-              : (effExpress ? UV_LED_UMEDA : UV_LED_KOBE)))));
-        const typeUV = isYNB
+              : (effExpress ? UV_LED_UMEDA : UV_LED_KOBE))))));
+        const typeUV = isSteam
+          ? UV_LED_STEAM_TYPE
+          : (isYNB
           ? UV_LED_EXPRESS
           : (isSeaside || isLoop ? UV_LED_LOCAL
           : (isEnaga
             ? (isEnagaSnow ? UV_LED_SNOW_TYPE : UV_LED_ENAGA_TYPE)
-            : ((effExpress || (isOriginal && origLine !== 'takarazuka')) ? UV_LED_EXPRESS : UV_LED_LOCAL)));
+            : ((effExpress || (isOriginal && origLine !== 'takarazuka')) ? UV_LED_EXPRESS : UV_LED_LOCAL))));
         const crestUV = isEnaga ? (isEnagaSnow ? UV_CREST_SNOW : UV_CREST_ENAGA) : UV_HAKONIWA_CREST;
 
         // Per-livery 3D pigment palette (original themes keep 0 real logos/trademarks)
-        const colBody = isYNB ? [11 / 255, 22 / 255, 48 / 255]
+        const colBody = isSteam ? [0.24, 0.135, 0.082]
+          : (isYNB ? [11 / 255, 22 / 255, 48 / 255]
           : (isSeaside ? [56 / 255, 86 / 255, 68 / 255]
           : (isLoop ? [200 / 255, 206 / 255, 214 / 255]
-          : (isEnagaSnow ? [244 / 255, 247 / 255, 252 / 255] : COL_MAROON_DEEP)));
+          : (isEnagaSnow ? [244 / 255, 247 / 255, 252 / 255] : COL_MAROON_DEEP))));
         const colUpperBody = isSeaside ? [226 / 255, 220 / 255, 200 / 255] : colBody;
-        const colDoorLower = isLoop ? [156 / 255, 165 / 255, 178 / 255] : colBody;
-        const colDoorUpper = isLoop ? [156 / 255, 165 / 255, 178 / 255] : colUpperBody;
-        const colSeam = isYNB ? [5 / 255, 11 / 255, 26 / 255]
+        const colDoorLower = isSteam ? [0.19, 0.105, 0.062] : (isLoop ? [156 / 255, 165 / 255, 178 / 255] : colBody);
+        const colDoorUpper = isSteam ? [0.19, 0.105, 0.062] : (isLoop ? [156 / 255, 165 / 255, 178 / 255] : colUpperBody);
+        const colSeam = isSteam ? [0.09, 0.05, 0.03]
+          : (isYNB ? [5 / 255, 11 / 255, 26 / 255]
           : (isSeaside ? [34 / 255, 52 / 255, 41 / 255]
           : (isLoop ? [0.32, 0.36, 0.42]
-          : (isEnagaSnow ? [0.72, 0.79, 0.88] : COL_MAROON_SEAM)));
-        const colFascia = isYNB ? [9 / 255, 19 / 255, 42 / 255]
+          : (isEnagaSnow ? [0.72, 0.79, 0.88] : COL_MAROON_SEAM))));
+        const colFascia = isSteam ? [0.18, 0.17, 0.16]
+          : (isYNB ? [9 / 255, 19 / 255, 42 / 255]
           : (isSeaside ? [218 / 255, 212 / 255, 192 / 255]
           : (isLoop ? [188 / 255, 196 / 255, 206 / 255]
-          : (isEnagaSnow ? [29 / 255, 53 / 255, 87 / 255] : COL_IVORY_ROOF)));
-        const colGutter = isYNB ? [203 / 255, 213 / 255, 225 / 255]
+          : (isEnagaSnow ? [29 / 255, 53 / 255, 87 / 255] : COL_IVORY_ROOF))));
+        const colGutter = isSteam ? [0.78, 0.62, 0.30]
+          : (isYNB ? [203 / 255, 213 / 255, 225 / 255]
           : (isSeaside ? [168 / 255, 146 / 255, 100 / 255]
           : (isLoop ? [116 / 255, 185 / 255, 46 / 255]
-          : (isEnagaSnow ? [43 / 255, 106 / 255, 160 / 255] : (isEnagaMaroon ? [217 / 255, 174 / 255, 91 / 255] : COL_IVORY_ROOF))));
-        const colSillLine = isYNB ? [148 / 255, 163 / 255, 184 / 255]
+          : (isEnagaSnow ? [43 / 255, 106 / 255, 160 / 255] : (isEnagaMaroon ? [217 / 255, 174 / 255, 91 / 255] : COL_IVORY_ROOF)))));
+        const colSillLine = isSteam ? [0.78, 0.62, 0.30]
+          : (isYNB ? [148 / 255, 163 / 255, 184 / 255]
           : (isSeaside ? [168 / 255, 146 / 255, 100 / 255]
           : (isLoop ? [59 / 255, 122 / 255, 24 / 255]
-          : (isEnagaSnow ? [29 / 255, 72 / 255, 115 / 255] : (isEnagaMaroon ? [217 / 255, 174 / 255, 91 / 255] : COL_MAROON_SEAM))));
-        const colRoof = isYNB ? [0.35, 0.39, 0.45]
+          : (isEnagaSnow ? [29 / 255, 72 / 255, 115 / 255] : (isEnagaMaroon ? [217 / 255, 174 / 255, 91 / 255] : COL_MAROON_SEAM)))));
+        const colRoof = isSteam ? [0.20, 0.21, 0.23]
+          : (isYNB ? [0.35, 0.39, 0.45]
           : (isSeaside ? [0.39, 0.37, 0.33]
           : (isLoop ? [0.66, 0.69, 0.73]
-          : (isEnagaSnow ? [0.68, 0.73, 0.80] : COL_ROOF_LIGHT)));
+          : (isEnagaSnow ? [0.68, 0.73, 0.80] : COL_ROOF_LIGHT))));
         const colCooler = isYNB ? [0.64, 0.68, 0.74]
           : (isSeaside ? [0.74, 0.70, 0.62]
           : (isLoop ? [0.82, 0.85, 0.88]
@@ -13130,38 +13263,46 @@
           : (isSeaside ? [0.22, 0.21, 0.18]
           : (isLoop ? [0.22, 0.27, 0.32]
           : (isEnagaSnow ? [0.20, 0.30, 0.43] : [0.24, 0.26, 0.29])));
-        const colBulkhead = isYNB ? [0.32, 0.36, 0.42]
+        const colBulkhead = isSteam ? [0.38, 0.20, 0.09]
+          : (isYNB ? [0.32, 0.36, 0.42]
           : (isSeaside ? [0.46, 0.28, 0.14]
           : (isLoop ? [0.62, 0.66, 0.70]
-          : (isEnagaSnow ? [0.68, 0.56, 0.42] : COL_MAHOGANY)));
-        const colSeat = isYNB ? [0.17, 0.24, 0.36]
+          : (isEnagaSnow ? [0.68, 0.56, 0.42] : COL_MAHOGANY))));
+        const colSeat = isSteam ? [0.46, 0.11, 0.13]
+          : (isYNB ? [0.17, 0.24, 0.36]
           : (isSeaside ? [0.24, 0.34, 0.27]
           : (isLoop ? [0.16, 0.44, 0.34]
-          : (isEnagaSnow ? [0.22, 0.44, 0.66] : (isEnagaMaroon ? [0.38, 0.11, 0.15] : COL_OLIVE_SEAT))));
-        const colPed = isYNB ? [0.16, 0.20, 0.26]
+          : (isEnagaSnow ? [0.22, 0.44, 0.66] : (isEnagaMaroon ? [0.38, 0.11, 0.15] : COL_OLIVE_SEAT)))));
+        const colPed = isSteam ? [0.18, 0.11, 0.07]
+          : (isYNB ? [0.16, 0.20, 0.26]
           : (isSeaside ? [0.26, 0.20, 0.14]
           : (isLoop ? [0.24, 0.27, 0.31]
-          : (isEnagaSnow ? [0.24, 0.29, 0.36] : [0.14, 0.15, 0.14])));
-        const colSash = isYNB ? [0.84, 0.88, 0.93]
+          : (isEnagaSnow ? [0.24, 0.29, 0.36] : [0.14, 0.15, 0.14]))));
+        const colSash = isSteam ? [0.76, 0.60, 0.32]
+          : (isYNB ? [0.84, 0.88, 0.93]
           : (isSeaside ? [0.66, 0.58, 0.40]
           : (isLoop ? [0.88, 0.90, 0.93]
-          : (isEnagaSnow ? [0.85, 0.89, 0.94] : COL_SILVER_SASH)));
-        const colBlind = isYNB ? [0.72, 0.76, 0.82]
+          : (isEnagaSnow ? [0.85, 0.89, 0.94] : COL_SILVER_SASH))));
+        const colBlind = isSteam ? [0.78, 0.70, 0.56]
+          : (isYNB ? [0.72, 0.76, 0.82]
           : (isSeaside ? [0.84, 0.78, 0.66]
           : (isLoop ? [0.78, 0.82, 0.86]
-          : (isEnagaSnow ? [0.82, 0.86, 0.91] : [0.74, 0.72, 0.67])));
-        const colVisorUnder = isYNB ? [0.06, 0.11, 0.21]
+          : (isEnagaSnow ? [0.82, 0.86, 0.91] : [0.74, 0.72, 0.67]))));
+        const colVisorUnder = isSteam ? [0.12, 0.11, 0.10]
+          : (isYNB ? [0.06, 0.11, 0.21]
           : (isSeaside ? [0.46, 0.43, 0.34]
           : (isLoop ? [0.12, 0.16, 0.20]
-          : (isEnagaSnow ? [0.13, 0.24, 0.39] : [0.52, 0.48, 0.42])));
-        const colSkirt = isYNB ? [11 / 255, 22 / 255, 48 / 255]
+          : (isEnagaSnow ? [0.13, 0.24, 0.39] : [0.52, 0.48, 0.42]))));
+        const colSkirt = isSteam ? [0.14, 0.14, 0.15]
+          : (isYNB ? [11 / 255, 22 / 255, 48 / 255]
           : (isSeaside ? [0.26, 0.30, 0.27]
           : (isLoop ? [0.36, 0.39, 0.43]
-          : (isEnagaSnow ? [0.30, 0.36, 0.44] : [0.42, 0.44, 0.47])));
-        const colCrease = isYNB ? [190 / 255, 206 / 255, 224 / 255]
+          : (isEnagaSnow ? [0.30, 0.36, 0.44] : [0.42, 0.44, 0.47]))));
+        const colCrease = isSteam ? [0.82, 0.66, 0.34]
+          : (isYNB ? [190 / 255, 206 / 255, 224 / 255]
           : (isSeaside ? [178 / 255, 152 / 255, 96 / 255]
           : (isLoop ? [116 / 255, 185 / 255, 46 / 255]
-          : (isEnagaSnow ? [69 / 255, 148 / 255, 203 / 255] : (isEnagaMaroon ? [240 / 255, 207 / 255, 134 / 255] : COL_MAROON_SEAM))));
+          : (isEnagaSnow ? [69 / 255, 148 / 255, 203 / 255] : (isEnagaMaroon ? [240 / 255, 207 / 255, 134 / 255] : COL_MAROON_SEAM)))));
         const bFront = sampleTrack(radius, sCenter + runSign * BOGIE_OFFSET);
         const bBack = sampleTrack(radius, sCenter - runSign * BOGIE_OFFSET);
 
@@ -13249,6 +13390,369 @@
         const isCabCar = isFrontEnd || isRearEnd;
         const cabDir = isFrontEnd ? 1 : -1;
         const ord = (a, b) => (a <= b ? [a, b] : [b, a]);
+
+        // =====================================================================
+        // 0. Dedicated 3D Steam Locomotive + Coupled Coal Tender (SL-58, Car 0)
+        // =====================================================================
+        if (isSteam && isFrontEnd) {
+          const COL_SL_BLACK = [0.075, 0.080, 0.092];
+          const COL_SL_IRON  = [0.155, 0.160, 0.175];
+          const COL_SL_BRASS = [0.85, 0.67, 0.28];
+          const COL_SL_STEEL = [0.74, 0.77, 0.82];
+          const COL_SL_DARK_STEEL = [0.34, 0.36, 0.40];
+          const COL_SL_RED   = [0.64, 0.10, 0.10];
+          const COL_SL_WHITE = [0.92, 0.92, 0.90];
+          const COL_SL_COAL  = [0.055, 0.060, 0.072];
+          const MAT_SL_SIGN  = [MAT_STEEL[0], 0, 0, 5.0];
+
+          const emitDir = (a, b, c, d, nx, ny, nz, col, mat) => {
+            const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+            const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+            if (cx * nx + cy * ny + cz * nz >= 0) addQuadL(a, b, c, d, col, mat);
+            else addQuadL(b, a, d, c, col, mat);
+          };
+          const slSideQuad = (sx, y0, z0, y1, z1, xPos, col, mat, uv = UV_WHITE) => {
+            if (sx > 0) addQuadL([xPos, y0, z1], [xPos, y0, z0], [xPos, y1, z0], [xPos, y1, z1], col, mat, uv);
+            else        addQuadL([xPos, y0, z0], [xPos, y0, z1], [xPos, y1, z1], [xPos, y1, z0], col, mat, uv);
+          };
+          const addCylZ = (cx, cy, z0, z1, r0, r1, segs, col, mat, cap0 = true, cap1 = true) => {
+            const ring0 = [], ring1 = [];
+            for (let i = 0; i < segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              ring0.push([cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, z0]);
+              ring1.push([cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, z1]);
+            }
+            for (let i = 0; i < segs; i++) {
+              const j = (i + 1) % segs;
+              const ma = ((i + 0.5) / segs) * Math.PI * 2;
+              emitDir(ring0[i], ring0[j], ring1[j], ring1[i], Math.cos(ma), Math.sin(ma), 0, col, mat);
+              if (cap0) emitDir([cx, cy, z0], ring0[j], ring0[i], ring0[i], 0, 0, -1, col, mat);
+              if (cap1) emitDir([cx, cy, z1], ring1[i], ring1[j], ring1[j], 0, 0,  1, col, mat);
+            }
+          };
+          const addCylY = (cx, y0, y1, cz, r0, r1, segs, col, mat, capTop = true) => {
+            const ring0 = [], ring1 = [];
+            for (let i = 0; i < segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              ring0.push([cx + Math.cos(a) * r0, y0, cz + Math.sin(a) * r0]);
+              ring1.push([cx + Math.cos(a) * r1, y1, cz + Math.sin(a) * r1]);
+            }
+            for (let i = 0; i < segs; i++) {
+              const j = (i + 1) % segs;
+              const ma = ((i + 0.5) / segs) * Math.PI * 2;
+              emitDir(ring0[i], ring1[i], ring1[j], ring0[j], Math.cos(ma), 0, Math.sin(ma), col, mat);
+              if (capTop) emitDir([cx, y1, cz], ring1[j], ring1[i], ring1[i], 0, 1, 0, col, mat);
+            }
+          };
+          const addCylX = (x0, x1, cy, cz, r, segs, col, mat, cap0 = true, cap1 = true) => {
+            const ring0 = [], ring1 = [];
+            for (let i = 0; i < segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              ring0.push([x0, cy + Math.sin(a) * r, cz + Math.cos(a) * r]);
+              ring1.push([x1, cy + Math.sin(a) * r, cz + Math.cos(a) * r]);
+            }
+            for (let i = 0; i < segs; i++) {
+              const j = (i + 1) % segs;
+              const ma = ((i + 0.5) / segs) * Math.PI * 2;
+              emitDir(ring0[i], ring0[j], ring1[j], ring1[i], 0, Math.sin(ma), Math.cos(ma), col, mat);
+              if (cap0) emitDir([x0, cy, cz], ring0[i], ring0[j], ring0[j], -1, 0, 0, col, mat);
+              if (cap1) emitDir([x1, cy, cz], ring1[j], ring1[i], ring1[i],  1, 0, 0, col, mat);
+            }
+          };
+
+          // A. Main Bar Frame, Front Deck, Buffer Beam, Cowcatcher & Buffers
+          addBoxL(0, 0.255, 0.62, 0.115, 0.085, 1.32, COL_SL_IRON, MAT_MATTE);
+          addBoxL(-0.135, 0.245, 0.62, 0.018, 0.082, 1.30, COL_SL_IRON, MAT_STEEL);
+          addBoxL( 0.135, 0.245, 0.62, 0.018, 0.082, 1.30, COL_SL_IRON, MAT_STEEL);
+          // Front pilot deck behind buffer beam
+          addBoxL(0, 0.340, 1.72, 0.268, 0.018, 0.27, COL_SL_IRON, MAT_MATTE);
+          addBoxL(0, 0.380, 1.90, 0.175, 0.028, 0.07, COL_SL_IRON, MAT_MATTE);
+          // Buffer beam + crimson fascia strip (beam front <= L=2.02)
+          addBoxL(0, 0.222, 1.978, 0.272, 0.058, 0.036, COL_SL_IRON, MAT_STEEL);
+          addBoxL(0, 0.222, 2.018, 0.262, 0.032, 0.004, COL_SL_RED, MAT_PAINT);
+          // Twin round buffers + central knuckle coupler (strictly <= L+0.145)
+          for (const sx of [-1, 1]) {
+            addCylZ(sx * 0.185, 0.222, 2.022, 2.076, 0.016, 0.016, 10, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+            addCylZ(sx * 0.185, 0.222, 2.076, 2.088, 0.036, 0.036, 12, COL_SL_IRON, MAT_STEEL, true, true);
+            // Front buffer-beam steps & corner marker lanterns
+            addRodL(sx * 0.248, 0.165, 1.985, sx * 0.248, 0.095, 1.985, 0.005, COL_SL_IRON, MAT_STEEL);
+            addBoxL(sx * 0.248, 0.095, 1.985, 0.022, 0.005, 0.016, COL_SL_IRON, MAT_STEEL);
+            const mOn = lightsOn;
+            const mCol = travelDir >= 0 ? (mOn ? [1.0, 0.90, 0.62] : [0.46, 0.44, 0.38]) : (mOn ? [1.0, 0.18, 0.14] : [0.42, 0.14, 0.14]);
+            const mMat = [0.45, 0, mOn ? (travelDir >= 0 ? 1.1 : 1.4) : 0.0, 0];
+            addCylZ(sx * 0.215, 0.308, 1.945, 1.985, 0.020, 0.020, 10, COL_SL_IRON, MAT_STEEL, true, false);
+            addCylZ(sx * 0.215, 0.308, 1.985, 1.995, 0.016, 0.016, 10, mCol, mMat, false, true);
+          }
+          // Central front coupler
+          addBoxL(0, 0.160, 2.036, 0.024, 0.022, 0.036, COL_SL_DARK_STEEL, MAT_STEEL);
+          addBoxL(0, 0.160, 2.084, 0.034, 0.026, 0.018, COL_SL_STEEL, MAT_STEEL);
+          // Slatted steel cowcatcher / rail-guard snowplow
+          addRodL(-0.22, 0.088, 2.005, 0.22, 0.088, 2.005, 0.006, COL_SL_IRON, MAT_STEEL);
+          addRodL(0, 0.088, 2.052, -0.21, 0.088, 1.985, 0.006, COL_SL_IRON, MAT_STEEL);
+          addRodL(0, 0.088, 2.052,  0.21, 0.088, 1.985, 0.006, COL_SL_IRON, MAT_STEEL);
+          for (const bx of [-0.15, -0.09, -0.03, 0.03, 0.09, 0.15]) {
+            const zTop = 1.992;
+            const zBot = 2.046 - Math.abs(bx) * 0.22;
+            addRodL(bx, 0.165, zTop, bx, 0.086, zBot, 0.0045, COL_SL_DARK_STEEL, MAT_STEEL);
+          }
+
+          // Side Running Boards + crisp white trim stripe
+          for (const sx of [-1, 1]) {
+            addBoxL(sx * 0.238, 0.355, 0.96, 0.040, 0.011, 0.98, COL_SL_BLACK, MAT_HAKONIWA);
+            addBoxL(sx * 0.280, 0.355, 0.96, 0.003, 0.0065, 0.98, COL_SL_WHITE, MAT_PAINT);
+            // Step transition down to front deck
+            addBoxL(sx * 0.238, 0.315, 1.96, 0.036, 0.038, 0.020, COL_SL_BLACK, MAT_HAKONIWA);
+            // Under-board air compressor / reservoir tank
+            if (sx < 0) {
+              addCylZ(-0.205, 0.295, 0.90, 1.18, 0.032, 0.032, 10, COL_SL_IRON, MAT_STEEL, true, true);
+            } else {
+              addCylY(0.205, 0.235, 0.340, 0.94, 0.028, 0.028, 10, COL_SL_IRON, MAT_STEEL, true);
+              addCylY(0.205, 0.235, 0.340, 1.02, 0.024, 0.024, 10, COL_SL_IRON, MAT_STEEL, true);
+            }
+          }
+
+          // B. 3 Large Spoked Driving Wheels, Cylinders, Connecting Rods, Pony & Trailing Trucks
+          const driveZs = [1.04, 0.62, 0.20];
+          const driveY = 0.180;
+          const driveR = 0.140;
+          const wheelPhase = (sCenter * runSign) / driveR;
+
+          for (const wz of driveZs) {
+            // Solid steel axle
+            addCylX(-0.156, 0.156, driveY, wz, 0.022, 8, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+            for (const sx of [-1, 1]) {
+              const xIn = sx * 0.148;
+              const xOut = sx * 0.170;
+              // Outer bright steel tire & inner dark flange ring
+              addCylX(sx < 0 ? xOut : xIn, sx < 0 ? xIn : xOut, driveY, wz, driveR, 14, COL_SL_STEEL, MAT_STEEL, true, true);
+              // Recessed dark wheel center web (offset slightly outward to avoid coplanar Z-fight)
+              addCylX(sx < 0 ? xOut - 0.002 : xOut - 0.016, sx < 0 ? xOut + 0.016 : xOut + 0.002, driveY, wz, driveR - 0.022, 12, COL_SL_IRON, MAT_MATTE, true, true);
+              // Crimson-painted axle hub boss + spokes
+              const xHub = sx * 0.175;
+              for (let sp = 0; sp < 6; sp++) {
+                const a = wheelPhase + (sp / 6) * Math.PI * 2;
+                const y1 = driveY + Math.sin(a) * (driveR - 0.024);
+                const z1 = wz + Math.cos(a) * (driveR - 0.024);
+                addRodL(xHub, driveY, wz, xHub, y1, z1, 0.0055, COL_SL_RED, MAT_PAINT);
+              }
+              addCylX(sx < 0 ? xHub - 0.008 : xHub - 0.002, sx < 0 ? xHub + 0.002 : xHub + 0.008, driveY, wz, 0.032, 10, COL_SL_STEEL, MAT_STEEL, true, true);
+              // Rotating crankpin boss
+              const ph = wheelPhase + (sx > 0 ? 0 : Math.PI * 0.5);
+              const pinY = driveY + Math.sin(ph) * 0.068;
+              const pinZ = wz + Math.cos(ph) * 0.068;
+              addCylX(sx < 0 ? xHub - 0.016 : xHub - 0.002, sx < 0 ? xHub + 0.002 : xHub + 0.016, pinY, pinZ, 0.016, 8, COL_SL_BRASS, MAT_STEEL, true, true);
+            }
+          }
+
+          // Coupling Side Rods, Main Drive Rods & Twin Outside Steam Cylinders
+          for (const sx of [-1, 1]) {
+            const ph = wheelPhase + (sx > 0 ? 0 : Math.PI * 0.5);
+            const dy = Math.sin(ph) * 0.068;
+            const dz = Math.cos(ph) * 0.068;
+            const xCoup = sx * 0.186;
+            const xMain = sx * 0.207;
+            // Horizontal coupling rod linking all 3 driving wheels
+            addRodL(xCoup, driveY + dy, 0.20 + dz, xCoup, driveY + dy, 1.04 + dz, 0.010, COL_SL_STEEL, MAT_STEEL);
+            // Main drive rod from middle driver crankpin to crosshead
+            const crossZ = 1.32 + dz * 0.30;
+            addRodL(xMain, driveY + dy, 0.62 + dz, xMain, 0.210, crossZ, 0.0095, COL_SL_STEEL, MAT_STEEL);
+            // Crosshead block + twin bright horizontal slidebars
+            addBoxL(xMain, 0.210, crossZ, 0.012, 0.022, 0.032, COL_SL_DARK_STEEL, MAT_STEEL);
+            addRodL(xMain, 0.232, 1.18, xMain, 0.232, 1.44, 0.0055, COL_SL_STEEL, MAT_STEEL);
+            addRodL(xMain, 0.188, 1.18, xMain, 0.188, 1.44, 0.0055, COL_SL_STEEL, MAT_STEEL);
+            // Motion bracket supporting slidebar rear
+            addBoxL(sx * 0.195, 0.265, 1.19, 0.022, 0.082, 0.012, COL_SL_IRON, MAT_STEEL);
+            // Steam cylinder block + brass front/rear end caps + upper valve chest
+            addCylZ(sx * 0.212, 0.210, 1.44, 1.72, 0.056, 0.056, 12, COL_SL_BLACK, MAT_HAKONIWA, true, true);
+            addCylZ(sx * 0.212, 0.210, 1.72, 1.735, 0.044, 0.038, 12, COL_SL_BRASS, MAT_STEEL, false, true);
+            addBoxL(sx * 0.206, 0.282, 1.58, 0.042, 0.026, 0.115, COL_SL_IRON, MAT_STEEL);
+            addRodL(sx * 0.205, 0.210, 1.72, sx * 0.205, 0.210, 1.76, 0.008, COL_SL_STEEL, MAT_STEEL);
+          }
+
+          // Leading Pony Wheel & Trailing Truck
+          for (const [tz, ty, tr] of [[1.74, 0.102, 0.064], [-0.26, 0.108, 0.070]]) {
+            addCylX(-0.152, 0.152, ty, tz, 0.016, 8, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+            for (const sx of [-1, 1]) {
+              addCylX(sx < 0 ? sx * 0.166 : sx * 0.146, sx < 0 ? sx * 0.146 : sx * 0.166, ty, tz, tr, 12, COL_SL_STEEL, MAT_STEEL, true, true);
+              addCylX(sx < 0 ? sx * 0.168 : sx * 0.160, sx < 0 ? sx * 0.160 : sx * 0.168, ty, tz, tr - 0.018, 10, COL_SL_IRON, MAT_MATTE, true, true);
+              addBoxL(sx * 0.180, ty + 0.012, tz, 0.009, 0.024, tr + 0.030, COL_SL_IRON, MAT_STEEL);
+            }
+          }
+
+          // C. Cylindrical Boiler, Smokebox, Brass Bands, Smokestack, Domes & Deflectors
+          // Main glossy black boiler barrel
+          addCylZ(0, 0.595, -0.06, 1.34, 0.182, 0.182, 16, COL_SL_BLACK, MAT_HAKONIWA, true, false);
+          // Matte charcoal-iron front smokebox (slight authentic step!)
+          addCylZ(0, 0.595, 1.34, 1.86, 0.188, 0.188, 16, COL_SL_IRON, MAT_MATTE, true, true);
+          // 4 gleaming antique brass boiler bands
+          for (const bz of [0.22, 0.58, 0.94, 1.32]) {
+            addCylZ(0, 0.595, bz - 0.008, bz + 0.008, 0.186, 0.186, 16, COL_SL_BRASS, MAT_STEEL, false, false);
+          }
+          // Dished smokebox front door + brass locking dart handles
+          addCylZ(0, 0.595, 1.86, 1.896, 0.150, 0.118, 14, COL_SL_BLACK, MAT_HAKONIWA, false, true);
+          addCylZ(0, 0.595, 1.896, 1.912, 0.088, 0.068, 12, COL_SL_IRON, MAT_STEEL, false, true);
+          addRodL(0, 0.545, 1.914, 0, 0.655, 1.914, 0.0045, COL_SL_BRASS, MAT_STEEL);
+          addRodL(-0.048, 0.515, 1.908, 0.048, 0.515, 1.908, 0.0045, COL_SL_BRASS, MAT_STEEL);
+          // Crimson-and-brass SL-58 Front Number Plate on smokebox door!
+          addBoxL(0, 0.590, 1.912, 0.072, 0.032, 0.005, COL_SL_IRON, MAT_STEEL);
+          addQuadL([-0.068, 0.562, 1.920], [0.068, 0.562, 1.920], [0.068, 0.618, 1.920], [-0.068, 0.618, 1.920], [1, 1, 1], MAT_SL_SIGN, UV_NUM_SL58);
+
+          // Iconic Japanese Smoke Deflectors (除煙板 / デフレクター)
+          for (const sx of [-1, 1]) {
+            const xD = sx * 0.258;
+            const ht = 0.006;
+            const p0 = [xD + sx * ht, 0.366, 1.22];
+            const p1 = [xD + sx * ht, 0.366, 1.85];
+            const p2 = [xD + sx * ht, 0.640, 1.85];
+            const p3 = [xD + sx * ht, 0.768, 1.66];
+            const p4 = [xD + sx * ht, 0.768, 1.22];
+            // Outer beveled deflector plate (split into clean rectangle + beveled front nose)
+            const q0 = [xD - sx * ht, 0.366, 1.22];
+            const q1 = [xD - sx * ht, 0.366, 1.85];
+            const q2 = [xD - sx * ht, 0.640, 1.85];
+            const q3 = [xD - sx * ht, 0.768, 1.66];
+            const q4 = [xD - sx * ht, 0.768, 1.22];
+            emitDir(p0, p1, p2, p3, sx, 0, 0, COL_SL_BLACK, MAT_HAKONIWA);
+            emitDir(p0, p3, p4, p4, sx, 0, 0, COL_SL_BLACK, MAT_HAKONIWA);
+            emitDir(q0, q3, q2, q1, -sx, 0, 0, COL_SL_IRON, MAT_MATTE);
+            emitDir(q0, q4, q3, q3, -sx, 0, 0, COL_SL_IRON, MAT_MATTE);
+            // Rim seals (front, top, bevel, rear)
+            emitDir(q1, p1, p2, q2, 0, 0, 1, COL_SL_IRON, MAT_STEEL);
+            emitDir(q2, p2, p3, q3, 0, 0.7, 0.7, COL_SL_DARK_STEEL, MAT_STEEL);
+            emitDir(q3, p3, p4, q4, 0, 1, 0, COL_SL_DARK_STEEL, MAT_STEEL);
+            emitDir(q4, p4, p0, q0, 0, 0, -1, COL_SL_IRON, MAT_STEEL);
+            // Crisp white lower trim pinstripe & top edge highlight + horizontal support stays
+            addRodL(xD + sx * 0.008, 0.382, 1.23, xD + sx * 0.008, 0.382, 1.84, 0.0035, COL_SL_WHITE, MAT_PAINT);
+            addRodL(xD + sx * 0.008, 0.768, 1.23, xD + sx * 0.008, 0.768, 1.66, 0.0028, COL_SL_DARK_STEEL, MAT_STEEL);
+            addRodL(xD + sx * 0.008, 0.768, 1.66, xD + sx * 0.008, 0.640, 1.84, 0.0028, COL_SL_DARK_STEEL, MAT_STEEL);
+            addRodL(xD - sx * 0.005, 0.60, 1.48, sx * 0.175, 0.60, 1.48, 0.006, COL_SL_IRON, MAT_STEEL);
+            addRodL(xD - sx * 0.005, 0.60, 1.76, sx * 0.175, 0.60, 1.76, 0.006, COL_SL_IRON, MAT_STEEL);
+            // Boiler-side brass handrails
+            addRodL(sx * 0.198, 0.635, -0.02, sx * 0.198, 0.635, 1.80, 0.0045, COL_SL_BRASS, MAT_STEEL);
+          }
+
+          // Flared Smokestack (Chimney) at z=+1.58 (y <= 1.024, strictly below 1.09!)
+          addCylY(0, 0.755, 0.992, 1.58, 0.060, 0.064, 14, COL_SL_IRON, MAT_MATTE, false);
+          addCylY(0, 0.992, 1.020, 1.58, 0.064, 0.078, 14, COL_SL_BRASS, MAT_STEEL, true);
+          addCylY(0, 1.020, 1.024, 1.58, 0.058, 0.058, 12, [0.03, 0.03, 0.035], MAT_MATTE, true);
+
+          // Front Round Cannon Headlamp (y=0.855, z=1.82)
+          addBoxL(0, 0.798, 1.80, 0.030, 0.030, 0.036, COL_SL_IRON, MAT_STEEL);
+          addCylZ(0, 0.852, 1.74, 1.875, 0.048, 0.048, 14, COL_SL_IRON, MAT_HAKONIWA, true, false);
+          addCylZ(0, 0.852, 1.875, 1.892, 0.053, 0.053, 14, COL_SL_BRASS, MAT_STEEL, true, true);
+          const hOn = lightsOn && travelDir >= 0;
+          addCylZ(0, 0.852, 1.892, 1.899, 0.042, 0.042, 14,
+            hOn ? [1.0, 0.93, 0.68] : [0.54, 0.52, 0.46],
+            [0.45, 0, hOn ? 1.85 : 0.0, 0], false, true);
+
+          // Sand Dome (z=+1.00) & Steam Dome (z=+0.52) + Brass Safety Valve / Whistle (z=+0.18)
+          addCylY(0, 0.745, 0.775, 1.00, 0.102, 0.094, 14, COL_SL_BRASS, MAT_STEEL, false);
+          addCylY(0, 0.775, 0.875, 1.00, 0.090, 0.082, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
+          addCylY(0, 0.875, 0.918, 1.00, 0.082, 0.048, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
+
+          addCylY(0, 0.745, 0.775, 0.52, 0.108, 0.100, 14, COL_SL_BRASS, MAT_STEEL, false);
+          addCylY(0, 0.775, 0.888, 0.52, 0.096, 0.086, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
+          addCylY(0, 0.888, 0.934, 0.52, 0.086, 0.050, 14, COL_SL_BLACK, MAT_HAKONIWA, true);
+
+          // Twin brass safety valves & steam whistle
+          addCylY(-0.032, 0.755, 0.858, 0.18, 0.018, 0.015, 10, COL_SL_BRASS, MAT_STEEL, true);
+          addCylY( 0.032, 0.755, 0.858, 0.18, 0.018, 0.015, 10, COL_SL_BRASS, MAT_STEEL, true);
+          addCylY( 0.0,   0.755, 0.886, 0.12, 0.016, 0.014, 10, COL_SL_BRASS, MAT_STEEL, true);
+
+          // D. Engineer Cab (z = -0.68 .. -0.04) with warm amber firebox glow & SL-58 plates
+          // Cab floor deck
+          addBoxL(0, 0.340, -0.36, 0.258, 0.018, 0.32, COL_SL_IRON, MAT_MATTE);
+          // Front cab bulkhead (hugging boiler rear) + forward spectacle windows
+          addBoxL(0, 0.600, -0.055, 0.258, 0.260, 0.015, COL_SL_BLACK, MAT_HAKONIWA);
+          for (const sx of [-1, 1]) {
+            addBoxL(sx * 0.175, 0.725, -0.036, 0.032, 0.048, 0.005, COL_SL_BRASS, MAT_STEEL);
+            addBoxL(sx * 0.175, 0.725, -0.032, 0.024, 0.040, 0.004,
+              interiorOn ? [1.0, 0.74, 0.36] : COL_GLASS_TINT,
+              [0.2, 0, interiorOn ? 0.85 : 0.0, 0]);
+          }
+          // Glowing firebox backhead inside cab
+          addBoxL(0, 0.495, -0.10, 0.11, 0.095, 0.028, COL_SL_IRON, MAT_MATTE);
+          addBoxL(0, 0.455, -0.132, 0.055, 0.042, 0.008, [1.0, 0.46, 0.10], [0.1, 0, 1.05, 0]);
+          // Cab side walls with warm glowing side windows & SL-58 plates
+          const cabWinCol = interiorOn ? [1.0, 0.72, 0.32] : COL_GLASS_TINT;
+          const cabWinMat = [0.22, 0, interiorOn ? 0.95 : 0.0, 0];
+          for (const sx of [-1, 1]) {
+            const xW = sx * 0.252;
+            // Lower cab wall + upper lintel + front/rear corner pillars
+            addBoxL(xW, 0.445, -0.36, 0.010, 0.115, 0.31, COL_SL_BLACK, MAT_HAKONIWA);
+            addBoxL(xW, 0.822, -0.36, 0.010, 0.050, 0.31, COL_SL_BLACK, MAT_HAKONIWA);
+            addBoxL(xW, 0.665, -0.085, 0.010, 0.112, 0.035, COL_SL_BLACK, MAT_HAKONIWA);
+            addBoxL(xW, 0.665, -0.625, 0.010, 0.112, 0.045, COL_SL_BLACK, MAT_HAKONIWA);
+            // Warm cab window pane + brass frame + center mullion
+            addBoxL(sx * 0.246, 0.665, -0.355, 0.004, 0.104, 0.225, cabWinCol, cabWinMat);
+            addBoxL(sx * 0.260, 0.560, -0.355, 0.005, 0.008, 0.232, COL_SL_BRASS, MAT_STEEL);
+            addBoxL(sx * 0.260, 0.770, -0.355, 0.005, 0.008, 0.232, COL_SL_BRASS, MAT_STEEL);
+            addBoxL(sx * 0.260, 0.665, -0.355, 0.005, 0.104, 0.008, COL_SL_BRASS, MAT_STEEL);
+            // Side white waist stripe & brass handrail
+            addBoxL(sx * 0.265, 0.365, -0.36, 0.003, 0.0065, 0.31, COL_SL_WHITE, MAT_PAINT);
+            addRodL(sx * 0.270, 0.36, -0.65, sx * 0.270, 0.56, -0.65, 0.0042, COL_SL_BRASS, MAT_STEEL);
+            // Side crimson-brass SL-58 number plate
+            addBoxL(sx * 0.264, 0.456, -0.355, 0.003, 0.036, 0.092, COL_SL_IRON, MAT_STEEL);
+            slSideQuad(sx, 0.422, -0.443, 0.490, -0.267, sx * 0.269, [1, 1, 1], MAT_SL_SIGN, UV_NUM_SL58);
+          }
+          // Arched overhanging cab roof (|x| <= 0.285, y <= 0.978)
+          const cabRoofPts = [
+            [-0.284, 0.865], [-0.210, 0.915], [-0.105, 0.948],
+            [ 0.105, 0.948], [ 0.210, 0.915], [ 0.284, 0.865]
+          ];
+          const cz0 = -0.74, cz1 = -0.01;
+          for (let i = 0; i < cabRoofPts.length - 1; i++) {
+            const [xA, yA] = cabRoofPts[i], [xB, yB] = cabRoofPts[i + 1];
+            const mx = (xA + xB) * 0.5;
+            emitDir([xA, yA, cz1], [xB, yB, cz1], [xB, yB, cz0], [xA, yA, cz0], mx * 1.4, 1.0, 0, COL_SL_IRON, MAT_HAKONIWA);
+            emitDir([xA, yA - 0.012, cz0], [xB, yB - 0.012, cz0], [xB, yB - 0.012, cz1], [xA, yA - 0.012, cz1], mx * 1.4, -1.0, 0, COL_SL_IRON, MAT_MATTE);
+          }
+          // Cab roof front & rear edge fascias + sliding roof hatch
+          addBoxL(0, 0.958, -0.37, 0.072, 0.014, 0.115, COL_SL_BLACK, MAT_HAKONIWA);
+          addBoxL(0, 0.870, -0.055, 0.240, 0.032, 0.014, COL_SL_BLACK, MAT_HAKONIWA);
+
+          // E. Coupled Coal Tender (z = -2.00 .. -0.78)
+          // Drawbar bridge between cab & tender
+          addBoxL(0, 0.285, -0.73, 0.180, 0.018, 0.09, COL_SL_IRON, MAT_MATTE);
+          // Tender underframe
+          addBoxL(0, 0.212, -1.39, 0.242, 0.032, 0.60, COL_SL_IRON, MAT_MATTE);
+          // Twin 2-axle classic archbar bogies under tender
+          for (const bgz of [-1.06, -1.72]) {
+            for (const sx of [-1, 1]) {
+              addBoxL(sx * 0.196, 0.094, bgz, 0.014, 0.022, 0.18, COL_SL_IRON, MAT_STEEL);
+            }
+            for (const az of [bgz - 0.125, bgz + 0.125]) {
+              addCylX(-0.156, 0.156, 0.080, az, 0.014, 8, COL_SL_DARK_STEEL, MAT_STEEL, false, false);
+              for (const sx of [-1, 1]) {
+                addCylX(sx < 0 ? sx * 0.168 : sx * 0.148, sx < 0 ? sx * 0.148 : sx * 0.168, 0.080, az, 0.042, 10, COL_SL_STEEL, MAT_STEEL, true, true);
+              }
+            }
+          }
+          // Main riveted steel water/coal tank body + brass pinstripes + side SL-58 plate
+          addBoxL(0, 0.455, -1.39, 0.248, 0.215, 0.59, COL_SL_BLACK, MAT_HAKONIWA);
+          addBoxL(0, 0.692, -1.39, 0.258, 0.026, 0.60, COL_SL_IRON, MAT_HAKONIWA);
+          for (const sx of [-1, 1]) {
+            addBoxL(sx * 0.252, 0.285, -1.39, 0.003, 0.008, 0.585, COL_SL_BRASS, MAT_STEEL);
+            addBoxL(sx * 0.252, 0.640, -1.39, 0.003, 0.008, 0.585, COL_SL_BRASS, MAT_STEEL);
+            addBoxL(sx * 0.251, 0.460, -1.39, 0.003, 0.040, 0.118, COL_SL_IRON, MAT_STEEL);
+            slSideQuad(sx, 0.425, -1.500, 0.495, -1.280, sx * 0.256, [1, 1, 1], MAT_SL_SIGN, UV_NUM_SL58);
+          }
+          // Sculpted faceted black-anthracite coal heap inside tender bunker
+          addBoxL(0, 0.728, -1.26, 0.215, 0.036, 0.41, COL_SL_COAL, MAT_HAKONIWA);
+          addBoxL(-0.04, 0.768, -1.20, 0.165, 0.032, 0.28, COL_SL_COAL, MAT_MATTE);
+          addBoxL( 0.05, 0.785, -1.30, 0.130, 0.032, 0.22, COL_SL_COAL, MAT_HAKONIWA);
+          addBoxL(-0.02, 0.808, -1.24, 0.095, 0.024, 0.14, [0.09, 0.095, 0.11], MAT_HAKONIWA);
+          // Tender rear bulkhead ladder rungs + rear lantern + coupler bar to Car 1
+          addRodL(0.14, 0.28, -1.995, 0.14, 0.69, -1.995, 0.004, COL_SL_DARK_STEEL, MAT_STEEL);
+          addRodL(0.20, 0.28, -1.995, 0.20, 0.69, -1.995, 0.004, COL_SL_DARK_STEEL, MAT_STEEL);
+          for (const ry of [0.34, 0.44, 0.54, 0.64]) {
+            addRodL(0.14, ry, -1.995, 0.20, ry, -1.995, 0.0035, COL_SL_DARK_STEEL, MAT_STEEL);
+          }
+          addBoxL(0, 0.22, -2.01, 0.135, 0.042, 0.024, COL_SL_IRON, MAT_STEEL);
+          addBoxL(0, 0.42, -2.035, 0.115, 0.18, 0.045, [0.14, 0.14, 0.16], MAT_MATTE);
+          return;
+        }
 
         // =====================================================================
         // 1. Detailed 3D FS-565 / FS-579 Monolink Air-Spring Bogies & Wheelsets
@@ -13397,8 +13901,8 @@
             // Stainless door threshold kickplate (recessed behind wrap at w + 0.0024 to avoid near-coplanar Z-fighting)
             addBoxL(xDoor + sx * 0.0035, yBot + 0.012, dz, 0.003, 0.008, doorHW - 0.004, colSash, MAT_STEEL);
             // Original theme accents aligned cleanly on door leaves
-            if (isSeaside) {
-              addBoxL(xDoor + sx * 0.0062, 0.398, dz, 0.0025, 0.007, doorHW - 0.003, [178 / 255, 152 / 255, 96 / 255], MAT_STEEL);
+            if (isSeaside || isSteam) {
+              addBoxL(xDoor + sx * 0.0062, 0.398, dz, 0.0025, 0.007, doorHW - 0.003, isSteam ? colSash : [178 / 255, 152 / 255, 96 / 255], MAT_STEEL);
             } else if (isLoop) {
               addBoxL(xDoor + sx * 0.0062, 0.249, dz, 0.0022, 0.031, doorHW - 0.003, [116 / 255, 185 / 255, 46 / 255], MAT_HAKONIWA);
               addBoxL(xDoor + sx * 0.0062, 0.214, dz, 0.0022, 0.004, doorHW - 0.003, [59 / 255, 122 / 255, 24 / 255], MAT_HAKONIWA);
@@ -13441,7 +13945,7 @@
             const winFrameCol = (isYNB || isLoop) ? [0.10, 0.12, 0.15] : colSash;
             const winFrameMat = (isYNB || isLoop) ? MAT_MATTE : MAT_STEEL;
             // 3D top/bottom/side outer window bezel
-            addBoxL(xTrim, ySill + 0.004, zc, 0.004, isSeaside ? 0.007 : 0.005, hz, isSeaside ? [178 / 255, 152 / 255, 96 / 255] : winFrameCol, isSeaside ? MAT_STEEL : winFrameMat);
+            addBoxL(xTrim, ySill + 0.004, zc, 0.004, (isSeaside || isSteam) ? 0.007 : 0.005, hz, isSeaside ? [178 / 255, 152 / 255, 96 / 255] : winFrameCol, isSeaside ? MAT_STEEL : winFrameMat);
             addBoxL(xTrim, yHead - 0.004, zc, 0.004, 0.005, hz, winFrameCol, winFrameMat);
             addBoxL(xTrim, (ySill + yHead) * 0.5, z0 + 0.004, 0.004, (yHead - ySill) * 0.5, 0.004, winFrameCol, winFrameMat);
             addBoxL(xTrim, (ySill + yHead) * 0.5, z1 - 0.004, 0.004, (yHead - ySill) * 0.5, 0.004, winFrameCol, winFrameMat);
@@ -13462,12 +13966,14 @@
             } else if (isLoop) {
               // L-500: Modern wide 2-unit flush commuter window with 1 crisp dark center mullion
               addBoxL(xTrim, (ySill + yHead) * 0.5, zc, 0.0045, (yHead - ySill) * 0.49, 0.009, [0.11, 0.13, 0.16], MAT_MATTE);
-            } else if (isSeaside) {
-              // C-300: Retro horizontal double-sash tram bar + 2 cream vertical mullions
-              addBoxL(xTrim, (ySill + yHead) * 0.52, zc, 0.005, 0.006, hz - 0.002, colUpperBody, MAT_HAKONIWA);
+            } else if (isSeaside || isSteam) {
+              // C-300 / SL-58 Coach: Retro horizontal double-sash bar + 2 vertical mullions
+              const mulCol = isSteam ? colSash : colUpperBody;
+              const mulMat = isSteam ? MAT_STEEL : MAT_HAKONIWA;
+              addBoxL(xTrim, (ySill + yHead) * 0.52, zc, 0.005, 0.006, hz - 0.002, mulCol, mulMat);
               const step = (z1 - z0) / 3;
-              addBoxL(xTrim, (ySill + yHead) * 0.5, z0 + step, 0.005, (yHead - ySill) * 0.49, 0.011, colUpperBody, MAT_HAKONIWA);
-              addBoxL(xTrim, (ySill + yHead) * 0.5, z0 + step * 2, 0.005, (yHead - ySill) * 0.49, 0.011, colUpperBody, MAT_HAKONIWA);
+              addBoxL(xTrim, (ySill + yHead) * 0.5, z0 + step, 0.005, (yHead - ySill) * 0.49, isSteam ? 0.008 : 0.011, mulCol, mulMat);
+              addBoxL(xTrim, (ySill + yHead) * 0.5, z0 + step * 2, 0.005, (yHead - ySill) * 0.49, isSteam ? 0.008 : 0.011, mulCol, mulMat);
             } else {
               // 1000/K-1300 & Shima Enaga: 3-unit windows with crisp proud silver vertical mullions (シルバー間柱)!
               const step = (z1 - z0) / 3;
@@ -13609,6 +14115,15 @@
                   sideQuad(0.280, d0 - 0.022, 0.628, d0 - 0.002, xStripe, [116 / 255, 185 / 255, 46 / 255], MAT_HAKONIWA);
                   sideQuad(0.280, d1 + 0.002, 0.628, d1 + 0.022, xStripe, [116 / 255, 185 / 255, 46 / 255], MAT_HAKONIWA);
                 }
+              } else if (isSteam) {
+                // SL-58 Retro Passenger Coach: classic antique-brass waist & sill pinstripes + crimson/brass crest
+                for (const [z0, z1] of bodySpans) {
+                  sideQuad(0.391, z0, 0.400, z1, xStripe, colSash, MAT_STEEL);
+                  sideQuad(0.206, z0, 0.214, z1, xStripe, colSash, MAT_STEEL);
+                  sideQuad(0.668, z0, 0.675, z1, xStripe, colSash, MAT_STEEL);
+                }
+                sideQuad(0.256, 0.560, 0.298, 0.675, xTrim + sx * 0.0038, colSash, MAT_STEEL);
+                sideQuad(0.262, 0.568, 0.292, 0.667, xTrim + sx * 0.0044, [0.46, 0.11, 0.13], MAT_HAKONIWA);
               }
             }
             if (false) {
@@ -13764,6 +14279,16 @@
             addBoxL(-0.065, 0.820, -L + 0.30, 0.036, 0.014, 0.065, [0.88, 0.90, 0.93], MAT_PAINT);
             addBoxL( 0.065, 0.820, -L + 0.30, 0.036, 0.014, 0.065, [0.88, 0.90, 0.93], MAT_PAINT);
           }
+        } else if (isSteam) {
+          // SL-58 Retro Passenger Coach: twin rows of vintage Garland torpedo roof vents + wood running board (NO AC pods!)
+          for (const vx of [-0.125, 0.125]) {
+            for (const vz of [-1.62, -1.08, -0.54, 0.0, 0.54, 1.08, 1.62]) {
+              addBoxL(vx, 0.818, vz, 0.028, 0.015, 0.036, [0.22, 0.22, 0.24], MAT_STEEL);
+              addBoxL(vx, 0.838, vz, 0.044, 0.010, 0.056, [0.14, 0.14, 0.16], MAT_MATTE);
+              addBoxL(vx, 0.849, vz, 0.032, 0.005, 0.040, [0.28, 0.27, 0.25], MAT_STEEL);
+            }
+          }
+          addBoxL(0, 0.812, 0, 0.040, 0.006, L - 0.12, [0.28, 0.19, 0.12], MAT_MATTE);
         } else {
           // K-1000 & Shima Enaga: NO roof shroud -> exposed sculpted HVAC cooler units + conduits!
           const coolerZs = hasPantograph ? [-1.12, 1.12] : [-1.24, 0.0, 1.24];
@@ -13791,7 +14316,7 @@
         // =====================================================================
         // 6. Precision 3D Pantograph (Diamond on C-300 / Single-Arm on Modern)
         // =====================================================================
-        if (hasPantograph) {
+        if (hasPantograph && !isSteam) {
           const pz = 0.0;
           // 4 White Ceramic Conical Insulators (碍子) + Mounting Frame
           for (const ix of [-0.11, 0.11]) {
@@ -13841,9 +14366,9 @@
         // =====================================================================
         const addSculptedCab = (endSign, isLead) => {
           // Per-archetype 3D nose rake, cheek taper & visor overhang (keeping Hakoniwa/Original/Enaga baseline exact!)
-          const rakeBase = isYNB ? 0.058 : (isSeaside ? 0.028 : (isLoop ? 0.016 : 0.046));
-          const rakeSlope = isYNB ? 0.22 : (isSeaside ? 0.22 : (isLoop ? 0.15 : 0.40));
-          const cheekTaper = isYNB ? 0.032 : (isSeaside ? 0.014 : (isLoop ? 0.010 : 0.026));
+          const rakeBase = isSteam ? 0.022 : (isYNB ? 0.058 : (isSeaside ? 0.028 : (isLoop ? 0.016 : 0.046)));
+          const rakeSlope = isSteam ? 0.14 : (isYNB ? 0.22 : (isSeaside ? 0.22 : (isLoop ? 0.15 : 0.40)));
+          const cheekTaper = isSteam ? 0.010 : (isYNB ? 0.032 : (isSeaside ? 0.014 : (isLoop ? 0.010 : 0.026)));
           const yWinBot = isYNB ? 0.432 : 0.405;
           const yWinTop = isYNB ? 0.684 : 0.650;
           const zNose = (x, y) => {
@@ -14275,6 +14800,16 @@
             const lime = [116 / 255, 185 / 255, 46 / 255];
             noseQuad(-0.032, 0.294, 0.032, 0.358, 0.0112, lime, MAT_HAKONIWA);
             noseQuad(-0.020, 0.306, 0.020, 0.346, 0.0126, [200 / 255, 206 / 255, 214 / 255], MAT_STEEL);
+          } else if (isSteam) {
+            // Vintage brass-framed illuminated 銀河蒸気 tail-mark + corner grab handrails
+            const tmMat = [0.22, 0, lightsOn ? 0.85 : 0.08, 5.0];
+            noseQuad(-0.082, 0.286, 0.082, 0.358, 0.011, colSash, MAT_STEEL);
+            noseQuad(-0.074, 0.292, 0.074, 0.352, 0.0135, [1.0, 1.0, 1.0], tmMat, destUV);
+            for (const sx of [-1, 1]) {
+              const gx = sx * 0.256;
+              const gz = zNose(gx, 0.35) + endSign * 0.014;
+              addRodL(gx, 0.20, gz, gx, 0.45, gz, 0.0042, colSash, MAT_STEEL);
+            }
           } else {
             // Crisp Textured Silver Hakoniwa Crest Emblem (社章)
             noseQuad(-0.028, 0.296, 0.028, 0.352, 0.011, [1.0, 1.0, 1.0], MAT_STEEL, UV_HAKONIWA_CREST);
@@ -14579,9 +15114,19 @@
           const sLeadRaw = tr.s - tr.runSign * leadIdx * CAR_SPACING;
           const sLead = isClosed ? wrapS(sLeadRaw, total) : Math.max(0.8, Math.min(total - 0.8, sLeadRaw));
           const pNose = sampleTrack(tr.lane, sLead + leadSign * (CAR_HALF_LEN + 0.06));
-          tr.headWorldPos = [pNose.x, pNose.y + 0.56, pNose.z];
+          const isSteamTr = tr.styleTheme === 'steam';
+          tr.headWorldPos = [pNose.x, pNose.y + ((isSteamTr && travelDir >= 0) ? 0.855 : 0.56), pNose.z];
           tr.headWorldDir = [pNose.tx * leadSign, pNose.ty * leadSign - 0.14, pNose.tz * leadSign];
           tr.headActive = state.headLights ? (0.42 + 0.58 * state.nightFactor) : 0.0;
+          if (isSteamTr) {
+            const sCar0 = isClosed ? wrapS(tr.s, total) : Math.max(0.8, Math.min(total - 0.8, tr.s));
+            const sChim = isClosed ? wrapS(sCar0 + tr.runSign * 1.58, total) : Math.max(0.8, Math.min(total - 0.8, sCar0 + tr.runSign * 1.58));
+            const pChim = sampleTrack(tr.lane, sChim);
+            tr.chimneyWorldPos = [pChim.x, pChim.y + 1.035, pChim.z];
+            tr.chimneyFwd = [pChim.tx * tr.runSign, pChim.ty * tr.runSign, pChim.tz * tr.runSign];
+          } else {
+            tr.chimneyWorldPos = null;
+          }
         }
 
         // Animated Grade Crossing Gates & Red Flashers across ALL activeCrossings[]
@@ -14717,6 +15262,46 @@
         if (!ensureAudio()) return;
         try {
           const now = audioCtx.currentTime;
+          const activeT = state.trains[state.activeTrack];
+          if (activeT && activeT.styleTheme === 'steam') {
+            // Authentic Japanese 5-chime SL Steam Whistle (汽笛) + subtle breathy steam hiss
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass'; filter.frequency.value = 1600;
+            filter.connect(audioCtx.destination);
+            const freqs = [293.66, 369.99, 440.0, 523.25, 587.33];
+            const weights = [0.042, 0.030, 0.034, 0.022, 0.026];
+            freqs.forEach((freq, idx) => {
+              const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+              osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+              osc.frequency.setValueAtTime(freq * 0.96, now);
+              osc.frequency.exponentialRampToValueAtTime(freq, now + 0.09);
+              osc.frequency.setValueAtTime(freq, now + 0.85);
+              osc.frequency.exponentialRampToValueAtTime(freq * 0.985, now + 1.25);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(weights[idx], now + 0.08);
+              gain.gain.setValueAtTime(weights[idx], now + 0.78);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 1.28);
+              osc.connect(gain); gain.connect(filter);
+              osc.start(now); osc.stop(now + 1.32);
+            });
+            // Breathy steam hiss layer
+            const nLen = Math.floor(audioCtx.sampleRate * 1.25);
+            const nBuf = audioCtx.createBuffer(1, nLen, audioCtx.sampleRate);
+            const nData = nBuf.getChannelData(0);
+            for (let i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
+            const nSrc = audioCtx.createBufferSource();
+            nSrc.buffer = nBuf;
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = 1850; bp.Q.value = 0.8;
+            const ng = audioCtx.createGain();
+            ng.gain.setValueAtTime(0.001, now);
+            ng.gain.linearRampToValueAtTime(0.026, now + 0.09);
+            ng.gain.setValueAtTime(0.020, now + 0.76);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+            nSrc.connect(bp); bp.connect(ng); ng.connect(audioCtx.destination);
+            nSrc.start(now); nSrc.stop(now + 1.28);
+            return;
+          }
           for (const freq of [392, 493.88]) {
             const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
             const filter = audioCtx.createBiquadFilter();
@@ -16451,7 +17036,151 @@
         const isYNB = spec.styleTheme === 'ynb';
         const isSeaside = spec.styleTheme === 'seaside';
         const isLoop = spec.styleTheme === 'loop';
+        const isSteam = spec.styleTheme === 'steam';
         const hasEnagaWrap = typeof spec.enagaPreviewY === 'number' && spec.enagaPreviewY >= 0;
+
+        if (isSteam) {
+          // Bespoke side-profile SL-58 Steam Locomotive + Coal Tender + Retro Coach glimpse
+          const railY = H - 3;
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(0, railY, W, 2);
+
+          // Soft curling chimney steam puffs
+          ctx.fillStyle = 'rgba(236, 240, 246, 0.28)';
+          for (const [px, py, pr] of [[218, 5, 4.5], [207, 4, 6], [193, 3.5, 7], [178, 3.5, 8], [160, 4, 6.5]]) {
+            ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Hint of chocolate-brown retro passenger coach at far left
+          ctx.fillStyle = '#3d2214';
+          ctx.fillRect(0, 14, 18, H - 20);
+          ctx.fillStyle = '#c8a256';
+          ctx.fillRect(0, 26, 18, 1.5);
+          ctx.fillStyle = '#33363b';
+          ctx.fillRect(0, 11, 18, 4);
+          ctx.fillStyle = '#f8d288';
+          ctx.fillRect(2, 18, 9, 6);
+
+          // Coupler bar
+          ctx.fillStyle = '#272a30';
+          ctx.fillRect(18, H - 10, 8, 3);
+
+          // Coal tender (x=25..95)
+          ctx.fillStyle = '#181a20';
+          ctx.fillRect(25, 17, 70, H - 24);
+          ctx.fillStyle = '#1f2329';
+          ctx.fillRect(24, 15, 72, 4);
+          // Coal heap
+          ctx.fillStyle = '#0e1014';
+          ctx.beginPath();
+          ctx.moveTo(30, 16); ctx.lineTo(44, 10); ctx.lineTo(66, 11); ctx.lineTo(80, 16); ctx.closePath();
+          ctx.fill();
+          // Gold tender trim stripes + tiny SL-58 plate
+          ctx.fillStyle = '#c8a256';
+          ctx.fillRect(26, 19, 68, 1.5);
+          ctx.fillRect(26, H - 9, 68, 1.5);
+          ctx.fillStyle = '#8b161b';
+          ctx.fillRect(50, 23, 20, 7);
+          ctx.strokeStyle = '#e2b857';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(50.5, 23.5, 19, 6);
+          // Tender bogie wheels
+          for (const wx of [36, 48, 72, 84]) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath(); ctx.arc(wx, railY - 3, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1f232a';
+            ctx.beginPath(); ctx.arc(wx, railY - 3, 2, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Drawbar between tender and cab
+          ctx.fillStyle = '#272a30';
+          ctx.fillRect(95, H - 10, 6, 3);
+
+          // Engineer cab (x=101..136)
+          ctx.fillStyle = '#14161b';
+          ctx.fillRect(101, 13, 35, H - 22);
+          ctx.fillStyle = '#262a33';
+          ctx.fillRect(97, 9, 41, 4);
+          // Warm glowing cab window
+          ctx.fillStyle = '#f5b856';
+          ctx.fillRect(109, 16, 18, 9);
+          ctx.strokeStyle = '#d4aa4f';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(109, 16, 18, 9);
+          ctx.fillStyle = '#d4aa4f';
+          ctx.fillRect(117.5, 16, 1, 9);
+          // Side red SL-58 plate on cab
+          ctx.fillStyle = '#8b161b';
+          ctx.fillRect(108, 28, 20, 6);
+          ctx.strokeStyle = '#e2b857';
+          ctx.strokeRect(108.5, 28.5, 19, 5);
+
+          // Cylindrical boiler & matte front smokebox (x=136..238)
+          ctx.fillStyle = '#15181e';
+          ctx.fillRect(136, 14, 72, 16);
+          ctx.fillStyle = '#24272f';
+          ctx.fillRect(208, 13.5, 30, 17);
+          // Brass boiler bands
+          ctx.fillStyle = '#d6ad4e';
+          for (const bx of [152, 176, 198]) ctx.fillRect(bx, 14, 2, 16);
+          // Sand dome, steam dome, safety whistle, flared smokestack
+          ctx.fillStyle = '#181b22';
+          ctx.beginPath(); ctx.arc(158, 14, 6.5, Math.PI, 0); ctx.fill();
+          ctx.beginPath(); ctx.arc(188, 14, 6, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#d6ad4e';
+          ctx.fillRect(142, 10, 3.5, 4);
+          // Smokestack
+          ctx.fillStyle = '#24272f';
+          ctx.fillRect(218, 6, 8, 8);
+          ctx.fillStyle = '#d6ad4e';
+          ctx.fillRect(216.5, 5, 11, 2);
+          // Front cannon headlamp
+          ctx.fillStyle = '#24272f';
+          ctx.fillRect(231, 9, 8, 5);
+          ctx.fillStyle = '#ffe89a';
+          ctx.fillRect(239, 9.5, 2, 4);
+          // Smoke deflector (除煙板)
+          ctx.fillStyle = '#111318';
+          ctx.beginPath();
+          ctx.moveTo(207, 12); ctx.lineTo(234, 12); ctx.lineTo(239, 17); ctx.lineTo(239, 30); ctx.lineTo(207, 30); ctx.closePath();
+          ctx.fill();
+          // Running board + white trim stripe
+          ctx.fillStyle = '#14161b';
+          ctx.fillRect(101, 29, 142, 3);
+          ctx.fillStyle = '#e8eaed';
+          ctx.fillRect(101, 30, 141, 1.2);
+          // Front red buffer beam + pilot
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(241, 31, 6, 6);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(247, 32, 4, 2);
+          // Cylinder block
+          ctx.fillStyle = '#1c1f26';
+          ctx.fillRect(212, 31, 16, 8);
+          ctx.fillStyle = '#d6ad4e';
+          ctx.fillRect(227, 31.5, 2, 7);
+
+          // 3 Large driving wheels + connecting rod + pony/trailing wheels
+          for (const wx of [146, 169, 192]) {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath(); ctx.arc(wx, railY - 6.5, 6.8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1f232a';
+            ctx.beginPath(); ctx.arc(wx, railY - 6.5, 5.0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath(); ctx.arc(wx, railY - 6.5, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+          // Steel horizontal side rod
+          ctx.fillStyle = '#d1d5db';
+          ctx.fillRect(145, railY - 5.2, 72, 2);
+          // Trailing & leading small wheels
+          for (const wx of [120, 232]) {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath(); ctx.arc(wx, railY - 3.6, 3.8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1f232a';
+            ctx.beginPath(); ctx.arc(wx, railY - 3.6, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+          return;
+        }
 
         // Roof crown + fascia
         ctx.fillStyle = isYNB ? '#667080' : (isSeaside ? '#6e685c' : (isLoop ? '#b5bcc6' : (isEnagaSnow ? '#aeb8c6' : '#a0a5ad')));
@@ -18982,6 +19711,104 @@
         }
       }
 
+      function bindSteamAttribs() {
+        const stride = 5 * 4;
+        gl.disableVertexAttribArray(0);
+        gl.disableVertexAttribArray(1);
+        gl.disableVertexAttribArray(2);
+        gl.disableVertexAttribArray(3);
+        gl.disableVertexAttribArray(4);
+        if (steamLoc.aPos >= 0) {
+          gl.enableVertexAttribArray(steamLoc.aPos);
+          gl.vertexAttribPointer(steamLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+        }
+        if (steamLoc.aMeta >= 0) {
+          gl.enableVertexAttribArray(steamLoc.aMeta);
+          gl.vertexAttribPointer(steamLoc.aMeta, 2, gl.FLOAT, false, stride, 12);
+        }
+      }
+
+      function updateSteamParticles(dt) {
+        const clampedDt = Math.min(0.08, Math.max(0.0, dt));
+        // Advance & prune existing puffs
+        for (let i = steamPuffs.length - 1; i >= 0; i--) {
+          const p = steamPuffs[i];
+          p.age += clampedDt;
+          if (p.age >= p.maxAge) {
+            steamPuffs.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * clampedDt;
+          p.y += p.vy * clampedDt;
+          p.z += p.vz * clampedDt;
+          // Gentle buoyancy & breeze drag
+          p.vy += 0.16 * clampedDt;
+          p.vx *= Math.exp(-0.9 * clampedDt);
+          p.vz *= Math.exp(-0.9 * clampedDt);
+        }
+        // Emit new puffs from every active SL chimney
+        if (!(state.editMode && state.blueprintView)) {
+          state.trains.forEach((tr, ti) => {
+            if (!tr.chimneyWorldPos || tr.styleTheme !== 'steam') {
+              steamSeeded[ti] = false;
+              steamEmitAccum[ti] = 0;
+              return;
+            }
+            const [cx, cy, cz] = tr.chimneyWorldPos;
+            const [fx, fy, fz] = tr.chimneyFwd || [0, 0, 1];
+            const spd = Math.abs(tr.speed || 0);
+            const spawn = (initAge = 0) => {
+              if (steamPuffs.length >= STEAM_MAX) steamPuffs.shift();
+              const back = 0.22 + spd * 0.16;
+              const jx = (Math.random() - 0.5) * 0.18;
+              const jz = (Math.random() - 0.5) * 0.18;
+              const vx = -fx * back + jx;
+              const vy = 0.56 + Math.min(0.68, spd * 0.14) + Math.random() * 0.16;
+              const vz = -fz * back + jz;
+              const maxAge = 2.1 + Math.random() * 0.9;
+              const t0 = initAge;
+              steamPuffs.push({
+                x: cx + vx * t0,
+                y: cy + vy * t0 + 0.08 * t0 * t0,
+                z: cz + vz * t0,
+                vx, vy, vz,
+                age: t0,
+                maxAge,
+                size0: 0.22 + Math.random() * 0.06,
+                size1: 0.88 + Math.random() * 0.30
+              });
+            };
+            if (!steamSeeded[ti]) {
+              steamSeeded[ti] = true;
+              for (let k = 0; k < 12; k++) spawn(0.11 * k);
+            }
+            const rate = 5.5 + Math.min(20.0, spd * 4.5);
+            steamEmitAccum[ti] += clampedDt * rate;
+            while (steamEmitAccum[ti] >= 1.0) {
+              steamEmitAccum[ti] -= 1.0;
+              spawn(0);
+            }
+          });
+        }
+        let n = 0;
+        for (let i = 0; i < steamPuffs.length && n < STEAM_MAX; i++) {
+          const p = steamPuffs[i];
+          const u = p.age / p.maxAge;
+          const size = p.size0 + (p.size1 - p.size0) * Math.pow(u, 0.70);
+          const fadeIn = Math.min(1.0, u / 0.08);
+          const fadeOut = Math.pow(Math.max(0.0, 1.0 - u), 1.25);
+          const alpha = 0.78 * fadeIn * fadeOut;
+          const o = n * 5;
+          steamUpload[o + 0] = p.x;
+          steamUpload[o + 1] = p.y;
+          steamUpload[o + 2] = p.z;
+          steamUpload[o + 3] = size;
+          steamUpload[o + 4] = alpha;
+          n++;
+        }
+        return n;
+      }
+
       syncCameraButtons();
       syncTimeButtons();
       syncControllerUI();
@@ -19042,10 +19869,15 @@
 
         const dynVerts = buildDynamicScene();
         const dynCount = dynVerts.length / FLOATS_PER_VERTEX;
+        const steamCount = updateSteamParticles(dt);
 
         // Upload dynamic buffer once
         gl.bindBuffer(gl.ARRAY_BUFFER, dynVBO);
         gl.bufferData(gl.ARRAY_BUFFER, dynVerts, gl.DYNAMIC_DRAW);
+        if (steamCount > 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, steamVBO);
+          gl.bufferData(gl.ARRAY_BUFFER, steamUpload.subarray(0, steamCount * 5), gl.DYNAMIC_DRAW);
+        }
 
         const desiredCam = computeCamera();
         const camLerp = (qaCameraOverride || state.camMode === 'pov' || state.camMode === 'closeup')
@@ -19272,6 +20104,33 @@
           gl.bindBuffer(gl.ARRAY_BUFFER, snowVBO);
           bindSnowAttribs();
           gl.drawArrays(gl.POINTS, 0, SNOW_COUNT);
+
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+          gl.enable(gl.CULL_FACE);
+          gl.disableVertexAttribArray(0);
+          gl.disableVertexAttribArray(1);
+          gl.disableVertexAttribArray(2);
+          gl.disableVertexAttribArray(3);
+          gl.disableVertexAttribArray(4);
+        }
+
+        // 2b-steam: Volumetric chimney steam puffs for SL-58 (hidden in 2D blueprint mode)
+        if (steamCount > 0 && !(state.editMode && state.blueprintView)) {
+          gl.useProgram(steamProg);
+          gl.uniformMatrix4fv(steamLoc.uViewProj, false, viewProj);
+          gl.uniform1f(steamLoc.uViewportHeight, canvas.height);
+          gl.uniform1f(steamLoc.uNightFactor, state.nightFactor);
+
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthMask(false);
+          gl.disable(gl.CULL_FACE);
+          gl.enable(gl.BLEND);
+          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, steamVBO);
+          bindSteamAttribs();
+          gl.drawArrays(gl.POINTS, 0, steamCount);
 
           gl.disable(gl.BLEND);
           gl.depthMask(true);
@@ -21700,12 +22559,15 @@
             }
           }
 
-          // Check cheek height coverage on BOTH sides (+w and -w)
-          if (cheekPosCount === 0 || cheekPosMinY > 0.185 || cheekPosMaxY < 0.730) {
-            errors.push({ code: 'NO_CHEEK_CROSSING_L', endSign, msg: `+X side cheek missing/incomplete ahead of L: count=${cheekPosCount} y=[${cheekPosMinY.toFixed(3)},${cheekPosMaxY.toFixed(3)}]` });
-          }
-          if (cheekNegCount === 0 || cheekNegMinY > 0.185 || cheekNegMaxY < 0.730) {
-            errors.push({ code: 'NO_CHEEK_CROSSING_L', endSign, msg: `-X side cheek missing/incomplete ahead of L: count=${cheekNegCount} y=[${cheekNegMinY.toFixed(3)},${cheekNegMaxY.toFixed(3)}]` });
+          // Check cheek height coverage on BOTH sides (+w and -w) — exempt cylindrical SL locomotive front (endSign > 0)
+          const isSteamFront = spec.styleTheme === 'steam' && endSign > 0;
+          if (!isSteamFront) {
+            if (cheekPosCount === 0 || cheekPosMinY > 0.185 || cheekPosMaxY < 0.730) {
+              errors.push({ code: 'NO_CHEEK_CROSSING_L', endSign, msg: `+X side cheek missing/incomplete ahead of L: count=${cheekPosCount} y=[${cheekPosMinY.toFixed(3)},${cheekPosMaxY.toFixed(3)}]` });
+            }
+            if (cheekNegCount === 0 || cheekNegMinY > 0.185 || cheekNegMaxY < 0.730) {
+              errors.push({ code: 'NO_CHEEK_CROSSING_L', endSign, msg: `-X side cheek missing/incomplete ahead of L: count=${cheekNegCount} y=[${cheekNegMinY.toFixed(3)},${cheekNegMaxY.toFixed(3)}]` });
+            }
           }
 
           // 5. Bulkhead poke-through check
@@ -21809,6 +22671,8 @@
           applyTrainSpec(tr0, spec);
           state.editMode = false;
           if (typeof setGarageOpen === 'function') setGarageOpen(false);
+          if (typeof closeWelcomeModal === 'function') closeWelcomeModal(true);
+          if (typeof welcomeModalEl !== 'undefined' && welcomeModalEl) welcomeModalEl.classList.remove('is-open');
           state.timeMode = opts.night ? 'night' : 'day';
           state.nightFactor = state.targetNightFactor = opts.night ? 1.0 : 0.0;
           state.snowEnabled = false;
