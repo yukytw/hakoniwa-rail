@@ -1,33 +1,21 @@
 /* Hakoniwa Rail PWA Service Worker */
-const CACHE_NAME = 'hakoniwa-rail-v5';
+const CACHE_NAME = 'hakoniwa-rail-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './assets/enaga_atlas.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/icon.svg'
 ];
-const EXTERNAL_ASSETS = [
-  'https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js'
-];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS);
-    // Best-effort cache for Tailwind CDN so offline mode retains full styling
-    await Promise.allSettled(
-      EXTERNAL_ASSETS.map(async (url) => {
-        try {
-          const req = new Request(url, { mode: 'no-cors' });
-          const res = await fetch(req);
-          if (res) await cache.put(url, res);
-        } catch (_) {}
-      })
-    );
     await self.skipWaiting();
   })());
 });
@@ -68,17 +56,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets & cached Tailwind CDN: stale-while-revalidate
-  const isSameOrigin = url.origin === self.location.origin;
-  const isTailwindCdn = EXTERNAL_ASSETS.includes(req.url);
-  if (isSameOrigin || isTailwindCdn) {
+  // Same-origin static assets: stale-while-revalidate
+  if (url.origin === self.location.origin) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(req, { ignoreSearch: false }) || await cache.match(req.url);
-      const netPromise = fetch(isTailwindCdn ? new Request(req.url, { mode: 'no-cors' }) : req)
+      const netPromise = fetch(req)
         .then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) {
-            cache.put(isTailwindCdn ? req.url : req, res.clone()).catch(() => {});
+          if (res && res.ok) {
+            cache.put(req, res.clone()).catch(() => {});
           }
           return res;
         })
